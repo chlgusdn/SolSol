@@ -11,6 +11,7 @@ enum AppPath {
     case transactionDetail(TransactionDetailFeature)
     case transactionList(TransactionListFeature)
     case budgetSettings(BudgetSettingsFeature)
+    case budgetAmountEntry(AmountEntryFeature)
     case categoryList(CategoryListFeature)
     case categoryForm(CategoryFormFeature)
     case comingSoon(ComingSoonFeature)

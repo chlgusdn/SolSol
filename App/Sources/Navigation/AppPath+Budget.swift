@@ -19,6 +19,27 @@ extension AppPathStack {
                     await send(.budgetSaveTransitionFinished(settings: id))
                 }
             )
+
+        case let .enterAmount(field, amount):
+            state.path.append(.budgetAmountEntry(AmountEntryFeature.State(field: field, amount: amount)))
+            return .none
+        }
+    }
+
+    /// 확인하면 예산 설정으로 돌아가 금액을 넣는다
+    func budgetAmountEntryDelegate(
+        _ delegate: AmountEntryFeature.Action.Delegate,
+        from id: StackElementID,
+        state: inout State
+    ) -> Effect<Action> {
+        switch delegate {
+        case let .confirmed(field, amount):
+            guard state.path.ids.contains(id) else { return .none }
+            state.path.pop(from: id)
+            guard let settingsID = state.path.ids.last, case .budgetSettings = state.path[id: settingsID] else {
+                return .none
+            }
+            return .send(.path(.element(id: settingsID, action: .budgetSettings(.amountEntered(field, amount)))))
         }
     }
 

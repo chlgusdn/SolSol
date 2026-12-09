@@ -183,6 +183,7 @@ struct BudgetSettingsFeatureTests {
             $0.hasLoaded = true
             $0.draft = existing
             $0.isExisting = true
+            $0.initialDraft = existing
         }
         #expect(store.state.canSave)
     }
@@ -212,6 +213,7 @@ struct BudgetSettingsFeatureTests {
             $0.hasLoaded = true
             $0.draft = existing
             $0.isExisting = true
+            $0.initialDraft = existing
         }
         #expect(store.state.canSave)
     }
@@ -257,17 +259,10 @@ struct BudgetSettingsFeatureTests {
         #expect(!store.state.isExisting)
         #expect(store.state.draft.startDate == day(0))
 
-        await store.send(.amountRowTapped(.budget)) {
-            $0.amountEntry = AmountEntryFeature.State(field: .budget, amount: 0)
-        }
-        await store.send(\.amountEntry.keypadTapped, .digit(9)) { $0.amountEntry?.amount = 9 }
-        await store.send(\.amountEntry.keypadTapped, .doubleZero) { $0.amountEntry?.amount = 900 }
-        await store.send(\.amountEntry.keypadTapped, .doubleZero) { $0.amountEntry?.amount = 90_000 }
-        await store.send(\.amountEntry.keypadTapped, .digit(0)) { $0.amountEntry?.amount = 900_000 }
-        await store.send(\.amountEntry.confirmButtonTapped)
-        await store.receive(\.amountEntry.delegate.confirmed, 900_000) {
+        await store.send(.amountRowTapped(.budget))
+        await store.receive(\.delegate.enterAmount)
+        await store.send(.amountEntered(.budget, 900_000)) {
             $0.draft = $0.draft.withAmount(900_000)
-            $0.amountEntry = nil
         }
         await store.send(.saveButtonTapped) { $0.isSaving = true }
         await store.receive(\.saveFinished) { $0.savedCount = 1 }
@@ -287,19 +282,12 @@ struct BudgetSettingsFeatureTests {
             $0.budgetClient.save = { saved.setValue($0) }
         }
 
-        await store.send(.amountRowTapped(.budget)) {
-            $0.amountEntry = AmountEntryFeature.State(field: .budget, amount: 0)
-        }
-        await store.send(\.amountEntry.keypadTapped, .digit(1)) { $0.amountEntry?.amount = 1 }
-        await store.send(\.amountEntry.keypadTapped, .doubleZero) { $0.amountEntry?.amount = 100 }
-        await store.send(\.amountEntry.keypadTapped, .doubleZero) { $0.amountEntry?.amount = 10_000 }
-        await store.send(\.amountEntry.keypadTapped, .doubleZero) { $0.amountEntry?.amount = 1_000_000 }
-        await store.send(\.amountEntry.confirmButtonTapped)
-        await store.receive(\.amountEntry.delegate.confirmed, 1_000_000) {
+        await store.send(.amountRowTapped(.budget))
+        await store.receive(.delegate(.enterAmount(.budget, 0)))
+        await store.send(.amountEntered(.budget, 1_000_000)) {
             $0.draft.amount = 1_000_000
             $0.draft.warnAmount = 700_000
             $0.draft.dangerAmount = 900_000
-            $0.amountEntry = nil
         }
         #expect(store.state.canSave)
 
@@ -315,14 +303,10 @@ struct BudgetSettingsFeatureTests {
         state.draft = .suggested(amount: 1_000_000, startDate: day(0), dueDate: day(10))
         let store = TestStore(initialState: state) { BudgetSettingsFeature() }
 
-        await store.send(.amountRowTapped(.warning)) {
-            $0.amountEntry = AmountEntryFeature.State(field: .warning, amount: 700_000)
-        }
-        await store.send(\.amountEntry.keypadTapped, .digit(0)) { $0.amountEntry?.amount = 7_000_000 }
-        await store.send(\.amountEntry.confirmButtonTapped)
-        await store.receive(\.amountEntry.delegate.confirmed, 7_000_000) {
+        await store.send(.amountRowTapped(.warning))
+        await store.receive(.delegate(.enterAmount(.warning, 700_000)))
+        await store.send(.amountEntered(.warning, 7_000_000)) {
             $0.draft.warnAmount = 7_000_000
-            $0.amountEntry = nil
         }
 
         #expect(!store.state.canSave)
@@ -336,19 +320,96 @@ struct BudgetSettingsFeatureTests {
         state.draft = .suggested(amount: 1_000_000, startDate: day(0), dueDate: day(10))
         let store = TestStore(initialState: state) { BudgetSettingsFeature() }
 
-        await store.send(.dateRowTapped(.due)) { $0.datePickerField = .due }
+        await store.send(.dateRowTapped(.due)) { $0.expandedDateField = .due }
+        // 다른 날짜 행을 누르면 그 행 아래로 옮겨 펼치고, 같은 행을 다시 누르면 접힌다
+        await store.send(.dateRowTapped(.start)) { $0.expandedDateField = .start }
+        await store.send(.dateRowTapped(.start)) { $0.expandedDateField = nil }
+        await store.send(.dateRowTapped(.due)) { $0.expandedDateField = .due }
         await store.send(.dateSelected(.due, calendar.date(byAdding: .hour, value: 5, to: day(-2))!)) {
             $0.draft.dueDate = self.day(-2)
-            $0.datePickerField = nil
+            $0.expandedDateField = nil
         }
         #expect(store.state.validationMessage == "만기일은 시작일 이후여야 해요")
 
-        await store.send(.dateRowTapped(.start)) { $0.datePickerField = .start }
+        await store.send(.dateRowTapped(.start)) { $0.expandedDateField = .start }
         await store.send(.dateSelected(.start, day(-5))) {
             $0.draft.startDate = self.day(-5)
-            $0.datePickerField = nil
+            $0.expandedDateField = nil
         }
         #expect(store.state.canSave)
+    }
+
+    @Test func amountEntry_confirmReportsFieldAndAmount() async {
+        let store = TestStore(initialState: AmountEntryFeature.State(field: .danger, amount: 0)) { AmountEntryFeature() }
+
+        await store.send(.keypadTapped(.digit(9))) { $0.amount = 9 }
+        await store.send(.keypadTapped(.doubleZero)) { $0.amount = 900 }
+        await store.send(.confirmButtonTapped)
+        await store.receive(.delegate(.confirmed(.danger, 900)))
+    }
+
+    @Test func amountEntry_back_withoutChanges_dismisses() async {
+        let dismissed = LockIsolated(false)
+        let store = TestStore(initialState: AmountEntryFeature.State(field: .budget, amount: 500_000)) {
+            AmountEntryFeature()
+        } withDependencies: {
+            $0.dismiss = DismissEffect { dismissed.setValue(true) }
+        }
+
+        await store.send(.backButtonTapped)
+        #expect(dismissed.value)
+    }
+
+    @Test func amountEntry_back_withChanges_asksToDiscard() async {
+        let dismissed = LockIsolated(false)
+        let store = TestStore(initialState: AmountEntryFeature.State(field: .budget, amount: 500_000)) {
+            AmountEntryFeature()
+        } withDependencies: {
+            $0.dismiss = DismissEffect { dismissed.setValue(true) }
+        }
+
+        await store.send(.keypadTapped(.delete)) { $0.amount = 50_000 }
+        await store.send(.backButtonTapped) { $0.alert = .discardChanges }
+        await store.send(.alert(.dismiss)) { $0.alert = nil }
+        #expect(!dismissed.value)
+        await store.send(.backButtonTapped) { $0.alert = .discardChanges }
+        await store.send(.alert(.presented(.confirmDiscard))) { $0.alert = nil }
+        #expect(dismissed.value)
+    }
+
+    @Test func settings_back_withChangesAfterLoad_asksToDiscard_unchangedDismisses() async {
+        let dismissed = LockIsolated(false)
+        let current = Budget.suggested(amount: 1_000_000, startDate: day(0), dueDate: day(10))
+        let store = TestStore(initialState: BudgetSettingsFeature.State(today: now)) {
+            BudgetSettingsFeature()
+        } withDependencies: {
+            $0.dismiss = DismissEffect { dismissed.setValue(true) }
+        }
+
+        // 불러온 예산이 기준이 된다 — 불러온 직후에는 바뀐 게 없다
+        await store.send(.loaded(.init(current: current))) {
+            $0.hasLoaded = true
+            $0.draft = current
+            $0.isExisting = true
+            $0.initialDraft = current
+        }
+        #expect(store.state.initialDraft == current)
+        #expect(!store.state.hasChanges)
+
+        await store.send(.amountEntered(.warning, 600_000)) { $0.draft.warnAmount = 600_000 }
+        #expect(store.state.hasChanges)
+        await store.send(.dateRowTapped(.due)) { $0.expandedDateField = .due }
+        await store.send(.backButtonTapped) {
+            $0.expandedDateField = nil
+            $0.alert = .discardChanges
+        }
+        await store.send(.alert(.dismiss)) { $0.alert = nil }
+        #expect(!dismissed.value)
+
+        await store.send(.amountEntered(.warning, 700_000)) { $0.draft.warnAmount = 700_000 }
+        #expect(!store.state.hasChanges)
+        await store.send(.backButtonTapped)
+        #expect(dismissed.value)
     }
 
     @Test func amountEntry_overLimit_shakes_andZeroCannotConfirm() async {

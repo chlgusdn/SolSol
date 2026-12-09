@@ -50,6 +50,9 @@ struct AppPathStack {
             case let .path(.element(id, .budgetSettings(.delegate(delegate)))):
                 return budgetSettingsDelegate(delegate, from: id, state: &state)
 
+            case let .path(.element(id, .budgetAmountEntry(.delegate(delegate)))):
+                return budgetAmountEntryDelegate(delegate, from: id, state: &state)
+
             case let .transactionSaveTransitionFinished(editor, transaction, isNew):
                 return finishTransactionSave(editor: editor, transaction: transaction, isNew: isNew, state: &state)
 

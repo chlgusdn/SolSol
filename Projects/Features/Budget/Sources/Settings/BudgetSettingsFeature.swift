@@ -36,8 +36,11 @@ public struct BudgetSettingsFeature {
         /// 불러오기에 실패했으면 기존 예산을 덮어쓰지 않도록 저장을 막고 다시 시도하게 한다
         public var loadErrorMessage: String?
         public var errorMessage: String?
-        public var datePickerField: DateField?
-        @Presents public var amountEntry: AmountEntryFeature.State?
+        /// 달력이 펼쳐진 날짜 행 (바텀시트 대신 행 아래에 펼친다)
+        public var expandedDateField: DateField?
+        /// 버리기 확인용 — 화면을 열거나 불러온 직후의 예산
+        public var initialDraft: Budget
+        @Presents public var alert: AlertState<Action.Alert>?
 
         public init(today: Date) {
             let calendar = Calendar.current
@@ -45,8 +48,13 @@ public struct BudgetSettingsFeature {
             let monthEnd = DateInterval.month(containing: day).end
             let lastDay = calendar.date(byAdding: .day, value: -1, to: monthEnd) ?? day
             self.today = day
-            self.draft = Budget(amount: 0, startDate: day, dueDate: lastDay, warnAmount: 0, dangerAmount: 0)
+            let draft = Budget(amount: 0, startDate: day, dueDate: lastDay, warnAmount: 0, dangerAmount: 0)
+            self.draft = draft
+            self.initialDraft = draft
         }
+
+        /// 저장하기 전까지 처음과 달라졌으면 나갈 때 버리기 확인을 한다
+        public var hasChanges: Bool { savedCount == 0 && draft != initialDraft }
 
         public var validationMessage: String? {
             switch draft.validationError {
@@ -70,23 +78,33 @@ public struct BudgetSettingsFeature {
     }
 
     public enum Action: BindableAction, Equatable {
-        case binding(BindingAction<State>)
         case onAppear
+        case backButtonTapped
         case loaded(Loaded)
         case loadFailed(String)
         case retryLoadButtonTapped
         case amountRowTapped(AmountField)
         case dateRowTapped(DateField)
         case dateSelected(DateField, Date)
+        /// 금액 입력 화면에서 확인하고 돌아왔을 때 (App이 보낸다)
+        case amountEntered(AmountField, Int)
         case saveButtonTapped
         case saveFinished
         case operationFailed(String)
-        case amountEntry(PresentationAction<AmountEntryFeature.Action>)
+        case binding(BindingAction<State>)
+        case alert(PresentationAction<Alert>)
         case delegate(Delegate)
+
+        @CasePathable
+        public enum Alert: Equatable, Sendable {
+            case confirmDiscard
+        }
 
         @CasePathable
         public enum Delegate: Equatable, Sendable {
             case saved
+            /// 금액 입력 화면을 push해 달라는 요청
+            case enterAmount(AmountField, Int)
         }
 
         public struct Loaded: Equatable, Sendable {
@@ -107,6 +125,7 @@ public struct BudgetSettingsFeature {
     @Dependency(\.transactionClient) var transactionClient
     @Dependency(\.date.now) var now
     @Dependency(\.uuid) var uuid
+    @Dependency(\.dismiss) var dismiss
 
     public init() {}
 
@@ -116,6 +135,17 @@ public struct BudgetSettingsFeature {
             switch action {
             case .binding:
                 return .none
+
+            case .backButtonTapped:
+                guard state.hasChanges else {
+                    return .run { [dismiss] _ in await dismiss() }
+                }
+                state.expandedDateField = nil
+                state.alert = .discardChanges
+                return .none
+
+            case .alert(.presented(.confirmDiscard)):
+                return .run { [dismiss] _ in await dismiss() }
 
             case .onAppear, .retryLoadButtonTapped:
                 guard !state.hasLoaded else { return .none }
@@ -147,6 +177,7 @@ public struct BudgetSettingsFeature {
                     state.draft = current
                     state.isExisting = true
                 }
+                state.initialDraft = state.draft
                 return .none
 
             case let .loadFailed(message):
@@ -154,11 +185,11 @@ public struct BudgetSettingsFeature {
                 return .none
 
             case let .amountRowTapped(field):
-                state.amountEntry = AmountEntryFeature.State(field: field, amount: state.amount(of: field))
-                return .none
+                state.expandedDateField = nil
+                return .send(.delegate(.enterAmount(field, state.amount(of: field))))
 
             case let .dateRowTapped(field):
-                state.datePickerField = field
+                state.expandedDateField = state.expandedDateField == field ? nil : field
                 return .none
 
             case let .dateSelected(field, date):
@@ -167,24 +198,20 @@ public struct BudgetSettingsFeature {
                 case .start: state.draft.startDate = day
                 case .due: state.draft.dueDate = day
                 }
-                state.datePickerField = nil
+                state.expandedDateField = nil
                 return .none
 
-            case let .amountEntry(.presented(.delegate(.confirmed(amount)))):
-                switch state.amountEntry?.field {
+            case let .amountEntered(field, amount):
+                switch field {
                 case .budget: state.draft = state.draft.withAmount(amount)
                 case .danger: state.draft.dangerAmount = amount
                 case .warning: state.draft.warnAmount = amount
-                case nil: break
                 }
-                state.amountEntry = nil
-                return .none
-
-            case .amountEntry:
                 return .none
 
             case .saveButtonTapped:
                 guard state.canSave else { return .none }
+                state.expandedDateField = nil
                 state.isSaving = true
                 state.errorMessage = nil
                 let budget = state.draft
@@ -210,12 +237,19 @@ public struct BudgetSettingsFeature {
                 state.errorMessage = message
                 return .none
 
-            case .delegate:
+            case .alert, .delegate:
                 return .none
             }
         }
-        .ifLet(\.$amountEntry, action: \.amountEntry) {
-            AmountEntryFeature()
-        }
+        .ifLet(\.$alert, action: \.alert)
+    }
+}
+
+extension AlertState where Action == BudgetSettingsFeature.Action.Alert {
+    public static let discardChanges = AlertState {
+        TextState("작성 중인 내용을 버릴까요?")
+    } actions: {
+        ButtonState(role: .destructive, action: .confirmDiscard) { TextState("버리기") }
+        ButtonState(role: .cancel) { TextState("계속 작성") }
     }
 }

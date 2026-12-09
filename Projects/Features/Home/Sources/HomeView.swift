@@ -109,9 +109,9 @@ public struct HomeView: View {
     private func calendarAmount(_ amount: DailyAmount?) -> SDCalendar.Amount? {
         switch amount {
         case let .expense(value):
-            SDCalendar.Amount(text: value.compactFormatted, accessibilityText: "지출 \(value.wonFormatted)")
+            SDCalendar.Amount(text: value.calendarFormatted, accessibilityText: "지출 \(value.wonFormatted)")
         case let .income(value):
-            SDCalendar.Amount(text: "+\(value.compactFormatted)", accessibilityText: "수입 \(value.wonFormatted)")
+            SDCalendar.Amount(text: "+\(value.calendarFormatted)", accessibilityText: "수입 \(value.wonFormatted)")
         case nil:
             nil
         }

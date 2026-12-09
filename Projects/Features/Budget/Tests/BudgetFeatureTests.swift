@@ -352,7 +352,7 @@ struct BudgetSettingsFeatureTests {
     }
 
     @Test func amountEntry_overLimit_shakes_andZeroCannotConfirm() async {
-        let store = TestStore(initialState: AmountEntryFeature.State(field: .budget, amount: 100_000_000)) {
+        let store = TestStore(initialState: AmountEntryFeature.State(field: .budget, amount: 1_000_000_000)) {
             AmountEntryFeature()
         }
 

@@ -86,15 +86,15 @@ struct HomeTabCoordinatorTests {
         #expect(store.state.stack.path.isEmpty)
     }
 
-    @Test func editTransaction_pushesEditor() async {
+    @Test func transactionTap_pushesDetail() async {
         let transaction = Domain.Transaction(id: UUID(1), type: .expense, amount: 5_000, category: .Default.food, title: "점심", date: now)
         let store = TestStore(initialState: HomeTabCoordinator.State(today: now)) {
             HomeTabCoordinator()
         }
 
         await store.send(\.root.transactionTapped, transaction)
-        await store.receive(\.root.delegate.editTransaction) {
-            $0.stack.path[id: 0] = .transactionEditor(TransactionEditorFeature.State(transaction: transaction))
+        await store.receive(\.root.delegate.showTransaction) {
+            $0.stack.path[id: 0] = .transactionDetail(TransactionDetailFeature.State(transaction: transaction))
         }
     }
 

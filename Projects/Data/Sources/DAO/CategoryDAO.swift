@@ -23,6 +23,20 @@ struct CategoryDAO: Sendable {
         }
     }
 
+    /// 이름·아이콘·색만 바꾼다. 유형·기본 여부·정렬 순서는 그대로 둔다
+    func update(_ category: TransactionCategory) async throws {
+        try await database.write { db in
+            try CategoryRecord
+                .where { $0.id.eq(category.id) }
+                .update {
+                    $0.name = category.name
+                    $0.colorKey = category.colorKey
+                    $0.iconKey = category.iconKey
+                }
+                .execute(db)
+        }
+    }
+
     func observeAll() -> AsyncThrowingStream<[TransactionCategory], any Error> {
         observeDatabase(database) { db in try Self.fetchAll(in: db) }
     }

@@ -39,8 +39,8 @@ struct HomeTabCoordinator {
                 state.stack.path.append(.transactionEditor(TransactionEditorFeature.State(date: day.settingTime(from: now))))
                 return .none
 
-            case let .root(.delegate(.editTransaction(transaction))):
-                state.stack.path.append(.transactionEditor(TransactionEditorFeature.State(transaction: transaction)))
+            case let .root(.delegate(.showTransaction(transaction))):
+                state.stack.path.append(.transactionDetail(TransactionDetailFeature.State(transaction: transaction)))
                 return .none
 
             case .root(.delegate(.open(.transactionList))):

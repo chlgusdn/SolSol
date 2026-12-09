@@ -10,6 +10,7 @@ let project = AppProject.make(
         .feature("Statistics"),
         .feature("Budget"),
         .feature("TransactionEditor"),
+        .feature("Category"),
         .data,
         .clients,
         .domain,

@@ -1,4 +1,5 @@
 import BudgetFeature
+import CategoryFeature
 import ComposableArchitecture
 import TransactionEditorFeature
 import TransactionListFeature
@@ -7,8 +8,11 @@ import TransactionListFeature
 @Reducer
 enum AppPath {
     case transactionEditor(TransactionEditorFeature)
+    case transactionDetail(TransactionDetailFeature)
     case transactionList(TransactionListFeature)
     case budgetSettings(BudgetSettingsFeature)
+    case categoryList(CategoryListFeature)
+    case categoryForm(CategoryFormFeature)
     case comingSoon(ComingSoonFeature)
 }
 

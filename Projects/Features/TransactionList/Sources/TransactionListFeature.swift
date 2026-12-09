@@ -70,7 +70,7 @@ public struct TransactionListFeature {
         @CasePathable
         public enum Delegate: Equatable, Sendable {
             case addTransaction
-            case editTransaction(Transaction)
+            case showTransaction(Transaction)
             case openBudgetSettings
         }
     }
@@ -118,7 +118,7 @@ public struct TransactionListFeature {
                 return .send(.delegate(.openBudgetSettings))
 
             case let .transactionTapped(transaction):
-                return .send(.delegate(.editTransaction(transaction)))
+                return .send(.delegate(.showTransaction(transaction)))
 
             case let .deleteSwiped(transaction):
                 state.alert = .deleteConfirmation(transaction.id)

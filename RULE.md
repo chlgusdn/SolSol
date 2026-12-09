@@ -89,6 +89,7 @@ Domain       → Foundation만
 - `Domain+Aliases.swift`가 모든 Feature의 `Sources/` 바로 아래에 있음
 - Feature 테스트가 모듈마다 파일 하나 (`Budget`, `Statistics`, `TransactionEditor`는 Reducer 여러 개를 한 파일에서 검증)
 - `TransactionList` + `TransactionEditor`는 `Transaction` 기능 하나에 해당한다 — 합치는 작업은 보류 중. 새 거래 화면은 합친 뒤에 추가한다
+- 거래 상세(`TransactionEditor/Sources/Detail/`): Transaction 합치기 때 함께 옮김
 - Data: `Records/`의 `BucketTotal`·`CategoryExpenseTotal`·`TransactionWithCategory`(→ `Selections/`), v1 마이그레이션이 `AppDatabase.swift` 안에 있음, `BudgetAndSettingsDAOTests`·`CategoryAndFixedExpenseDAOTests`(DAO 2개를 한 파일에서 검증), `Tests/TestSupport.swift`(→ `Tests/Support/`)
 - Domain: `Calculators/Date+Time.swift`, `Calculators/MonthInterval.swift`(`DateInterval` 확장, → `Extensions/`)
 - DesignSystem: `Components/SDCategoryColor.swift`(→ `Foundation/Tokens/`), `DatePickSheet`(Budget)·`DatePickerSheet`(TransactionEditor) 중복(→ `SDDatePickerSheet`)

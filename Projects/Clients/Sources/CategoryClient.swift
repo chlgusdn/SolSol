@@ -10,6 +10,8 @@ public struct CategoryClient: Sendable {
     public var fetchAll: @Sendable () async throws -> [TransactionCategory]
     /// 새 카테고리 추가. `sortOrder`는 저장 시 같은 유형의 맨 뒤로 정해진다
     public var add: @Sendable (_ category: TransactionCategory) async throws -> Void
+    /// 이름·아이콘·색을 바꾼다. 유형·기본 여부·정렬 순서는 바뀌지 않는다
+    public var update: @Sendable (_ category: TransactionCategory) async throws -> Void
     public var observeAll: @Sendable () -> AsyncThrowingStream<[TransactionCategory], any Error> = { .finished() }
 }
 
@@ -32,6 +34,14 @@ extension CategoryClient: TestDependencyKey {
                     var category = category
                     category.sortOrder = (items.filter { $0.type == category.type }.map(\.sortOrder).max() ?? 0) + 1
                     items.append(category)
+                }
+            },
+            update: { category in
+                await store.update { items in
+                    guard let index = items.firstIndex(where: { $0.id == category.id }) else { return }
+                    items[index].name = category.name
+                    items[index].colorKey = category.colorKey
+                    items[index].iconKey = category.iconKey
                 }
             },
             observeAll: { store.stream() }

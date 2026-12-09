@@ -115,42 +115,19 @@ struct TransactionEditorFeatureTests {
         }
     }
 
-    @Test func addCategory_appendsAndSelectsNewCategory() async {
-        let store = TestStore(initialState: TransactionEditorFeature.State(date: now)) {
-            TransactionEditorFeature()
-        } withDependencies: {
-            $0.uuid = .incrementing
-            $0.categoryClient.add = { _ in }
-        }
+    @Test func addCategory_asksAppToPush_thenSelectsAddedCategory() async {
+        let store = TestStore(initialState: TransactionEditorFeature.State(date: now)) { TransactionEditorFeature() }
 
-        await store.send(.addCategoryButtonTapped) {
-            $0.destination = .addCategory(AddCategoryFeature.State())
-        }
-        await store.send(\.destination.addCategory.binding.name, "반려동물") {
-            $0.destination?.modify(\.addCategory) { $0.name = "반려동물" }
-        }
-        await store.send(\.destination.addCategory.colorTapped, "purple") {
-            $0.destination?.modify(\.addCategory) { $0.colorKey = "purple" }
-        }
-        await store.send(\.destination.addCategory.addButtonTapped) {
-            $0.destination?.modify(\.addCategory) { $0.isSaving = true }
-        }
-        let added = TransactionCategory(id: UUID(0), type: .expense, name: "반려동물", colorKey: "purple", sortOrder: 0)
-        await store.receive(\.destination.addCategory.delegate.added, added) {
+        await store.send(.addCategoryButtonTapped)
+        await store.receive(.delegate(.addCategory))
+
+        let added = TransactionCategory(id: UUID(0), type: .expense, name: "반려동물", colorKey: "purple", sortOrder: 7)
+        await store.send(.categoryAdded(added)) {
             $0.expenseCategories.append(added)
             $0.categoryID = added.id
-            $0.destination = nil
         }
-    }
-
-    @Test func addCategory_invalidName_cannotAdd() {
-        var state = AddCategoryFeature.State()
-        state.name = "   "
-        #expect(!state.canAdd)
-        state.name = "아홉글자카테고리임"
-        #expect(!state.canAdd)
-        state.name = " 여덟글자카테고리 "
-        #expect(state.canAdd)
+        // 화면이 다시 보이며 목록을 먼저 불러왔어도 중복으로 넣지 않는다
+        await store.send(.categoryAdded(added))
     }
 
     @Test func onAppear_loadsExpenseCategoriesFromClient() async {

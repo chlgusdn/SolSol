@@ -25,10 +25,59 @@ struct CategoryDAOTests {
         }
     }
 
+    /// 카테고리 추가 화면 카운터(CategoryFormFeatureTests.nameCounter_countsUnicodeScalarsLikeDatabase)와 같은 문자열로 DB 판정을 고정한다
+    @Test func add_scalarCountMatchesFormCounter() async throws {
+        let dao = CategoryDAO(database: try TestDatabase.make())
+        let nfd가 = "\u{1100}\u{1161}"
+        let accepted = [
+            "🇰🇷🇰🇷🇰🇷🇰🇷", "👨‍👩‍👧", "👨‍👩‍👧가나다",
+            String(repeating: nfd가, count: 4), "👍🏽👍🏽👍🏽👍🏽", "  가나다라마바사아  "
+        ]
+        let rejected = [
+            "🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷", "👨‍👩‍👧가나다라",
+            String(repeating: nfd가, count: 5), "👍🏽👍🏽👍🏽👍🏽가", " 가나다라마바사아자 "
+        ]
+        // 폼과 같은 경로: validatedName(자르기 + 스칼라 수 검사) → DAO
+        for name in accepted {
+            let saved = try #require(TransactionCategory.validatedName(name), "\(name)")
+            let id = UUID()
+            try await dao.add(TransactionCategory(id: id, type: .expense, name: saved, colorKey: "red", sortOrder: 0))
+            let stored = try #require(try await dao.fetchAll().first { $0.id == id })
+            // 정규화 없이 그대로 저장된다 — NFD는 NFD로 남아 스칼라 수가 카운터와 같다
+            #expect(Array(stored.name.unicodeScalars) == Array(saved.unicodeScalars), "\(name)")
+        }
+        for name in rejected {
+            #expect(TransactionCategory.validatedName(name) == nil, "\(name)")
+            let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            await #expect(throws: (any Error).self, "\(name)") {
+                try await dao.add(TransactionCategory(id: UUID(), type: .expense, name: trimmed, colorKey: "red", sortOrder: 0))
+            }
+        }
+    }
+
     @Test func add_nameLongerThanLimit_isRejectedByDatabase() async throws {
         let dao = CategoryDAO(database: try TestDatabase.make())
         let tooLong = TransactionCategory(id: UUID(), type: .expense, name: "123456789", colorKey: "red", sortOrder: 0)
         await #expect(throws: (any Error).self) { try await dao.add(tooLong) }
+    }
+
+    @Test func update_changesNameIconColor_keepsTypeDefaultAndOrder() async throws {
+        let dao = CategoryDAO(database: try TestDatabase.make())
+        var food = TransactionCategory.Default.food
+        food.name = "밥"
+        food.iconKey = "cafe"
+        food.colorKey = "blue"
+        food.isDefault = false
+        food.sortOrder = 99
+
+        try await dao.update(food)
+
+        let saved = try #require(try await dao.fetchAll().first { $0.id == food.id })
+        #expect(saved.name == "밥")
+        #expect(saved.iconKey == "cafe")
+        #expect(saved.colorKey == "blue")
+        #expect(saved.isDefault == true)
+        #expect(saved.sortOrder == TransactionCategory.Default.food.sortOrder)
     }
 }
 

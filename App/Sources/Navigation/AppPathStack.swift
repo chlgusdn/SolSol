@@ -35,8 +35,17 @@ struct AppPathStack {
             case let .path(.element(id, .transactionEditor(.delegate(delegate)))):
                 return transactionEditorDelegate(delegate, from: id, state: &state)
 
+            case let .path(.element(id, .transactionDetail(.delegate(delegate)))):
+                return transactionDetailDelegate(delegate, from: id, state: &state)
+
             case let .path(.element(_, .transactionList(.delegate(delegate)))):
                 return transactionListDelegate(delegate, state: &state)
+
+            case let .path(.element(_, .categoryList(.delegate(delegate)))):
+                return categoryListDelegate(delegate, state: &state)
+
+            case let .path(.element(id, .categoryForm(.delegate(delegate)))):
+                return categoryFormDelegate(delegate, from: id, state: &state)
 
             case let .path(.element(id, .budgetSettings(.delegate(delegate)))):
                 return budgetSettingsDelegate(delegate, from: id, state: &state)

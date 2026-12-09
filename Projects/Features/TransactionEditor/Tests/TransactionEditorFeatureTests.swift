@@ -108,11 +108,96 @@ struct TransactionEditorFeatureTests {
         let store = TestStore(initialState: TransactionEditorFeature.State(date: now)) { TransactionEditorFeature() }
         let threeDaysAgo = calendar.startOfDay(for: calendar.date(byAdding: .day, value: -3, to: now)!)
 
-        await store.send(.dateRowTapped) { $0.isDatePickerPresented = true }
+        await store.send(.dateRowTapped) { $0.panel = .calendar }
+        // 날짜를 고르면 달력이 접힌다
         await store.send(.dateSelected(threeDaysAgo)) {
             $0.date = calendar.date(byAdding: .day, value: -3, to: self.now)!
-            $0.isDatePickerPresented = false
+            $0.panel = nil
         }
+    }
+
+    @Test func panels_newStartsWithKeypad_editStartsClosed() {
+        #expect(TransactionEditorFeature.State(date: now).panel == .keypad)
+        #expect(TransactionEditorFeature.State(transaction: Transaction.previewSamples[0]).panel == nil)
+    }
+
+    @Test func keypadCalendarAndKeyboard_areMutuallyExclusive() async {
+        let store = TestStore(initialState: TransactionEditorFeature.State(date: now)) { TransactionEditorFeature() }
+
+        // 키패드 → 달력
+        await store.send(.dateRowTapped) { $0.panel = .calendar }
+        // 달력 → 키보드: 제목 칸에 포커스가 가면 달력이 닫힌다
+        await store.send(\.binding.focusedField, .title) {
+            $0.focusedField = .title
+            $0.panel = nil
+        }
+        // 키보드 → 달력: 키보드가 내려간다
+        await store.send(.dateRowTapped) {
+            $0.focusedField = nil
+            $0.panel = .calendar
+        }
+        // 달력 행을 다시 누르면 접힌다
+        await store.send(.dateRowTapped) { $0.panel = nil }
+        // 키보드 → 금액: 키보드가 내려가고 키패드가 열린다
+        await store.send(\.binding.focusedField, .memo) { $0.focusedField = .memo }
+        await store.send(.amountTapped) {
+            $0.focusedField = nil
+            $0.panel = .keypad
+        }
+        // 키패드 → 키보드
+        await store.send(\.binding.focusedField, .title) {
+            $0.focusedField = .title
+            $0.panel = nil
+        }
+        await store.send(.backgroundTapped) { $0.focusedField = nil }
+    }
+
+    @Test func back_withoutChanges_dismissesRightAway() async {
+        let dismissed = LockIsolated(false)
+        let store = TestStore(initialState: TransactionEditorFeature.State(transaction: Transaction.previewSamples[0])) {
+            TransactionEditorFeature()
+        } withDependencies: {
+            $0.dismiss = DismissEffect { dismissed.setValue(true) }
+        }
+
+        #expect(!store.state.hasChanges)
+        await store.send(.backButtonTapped)
+        #expect(dismissed.value)
+    }
+
+    @Test func back_withChanges_asksToDiscard_cancelKeepsDraft_confirmDismisses() async {
+        let dismissed = LockIsolated(false)
+        let store = TestStore(initialState: TransactionEditorFeature.State(date: now)) {
+            TransactionEditorFeature()
+        } withDependencies: {
+            $0.dismiss = DismissEffect { dismissed.setValue(true) }
+        }
+
+        await store.send(\.binding.title, "점심") { $0.title = "점심" }
+        #expect(store.state.hasChanges)
+        await store.send(.backButtonTapped) { $0.alert = .discardChanges }
+        await store.send(.alert(.dismiss)) { $0.alert = nil }
+        #expect(!dismissed.value)
+        #expect(store.state.title == "점심")
+
+        // 처음과 같아지면 바뀐 게 없는 것으로 본다
+        await store.send(\.binding.title, "") { $0.title = "" }
+        #expect(!store.state.hasChanges)
+        await store.send(.dateRowTapped) { $0.panel = .calendar }
+        #expect(!store.state.hasChanges)
+
+        await store.send(.keypadTapped(.digit(5))) { $0.amount = 5 }
+        await store.send(.backButtonTapped) { $0.alert = .discardChanges }
+        await store.send(.alert(.presented(.confirmDiscard))) { $0.alert = nil }
+        #expect(dismissed.value)
+    }
+
+    @Test func saved_noLongerCountsAsChanges() {
+        var state = TransactionEditorFeature.State(date: now)
+        state.amount = 1_000
+        #expect(state.hasChanges)
+        state.isSaved = true
+        #expect(!state.hasChanges)
     }
 
     @Test func addCategory_asksAppToPush_thenSelectsAddedCategory() async {

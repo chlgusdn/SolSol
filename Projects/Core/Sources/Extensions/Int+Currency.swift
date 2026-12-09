@@ -28,7 +28,7 @@ extension Int {
         case ..<100_000:
             return Self.truncatedTenth(value, unit: 10_000, suffix: "만")
         case ..<100_000_000:
-            return "\(value / 10_000)만"
+            return "\((value / 10_000).formatted(.number.grouping(.automatic)))만"
         default:
             return Self.truncatedTenth(value, unit: 100_000_000, suffix: "억")
         }

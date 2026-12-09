@@ -59,9 +59,16 @@ public struct StatisticsFeature {
         case onAppear
         case tabSelected(Tab)
         case periodButtonTapped
+        case addTransactionButtonTapped
         case snapshotUpdated(StatisticsSnapshot)
         case loadFailed(String)
         case periodPicker(PresentationAction<PeriodPickerFeature.Action>)
+        case delegate(Delegate)
+
+        @CasePathable
+        public enum Delegate: Equatable, Sendable {
+            case addTransaction
+        }
     }
 
     enum CancelID { case observation }
@@ -84,6 +91,9 @@ public struct StatisticsFeature {
                 state.periodPicker = PeriodPickerFeature.State(period: state.period, today: state.today)
                 return .none
 
+            case .addTransactionButtonTapped:
+                return .send(.delegate(.addTransaction))
+
             case let .snapshotUpdated(snapshot):
                 state.isLoading = false
                 state.errorMessage = nil
@@ -102,7 +112,7 @@ public struct StatisticsFeature {
                 apply(.empty, to: &state)
                 return observe(&state)
 
-            case .periodPicker:
+            case .periodPicker, .delegate:
                 return .none
             }
         }

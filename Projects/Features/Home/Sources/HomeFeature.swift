@@ -3,7 +3,7 @@ import ComposableArchitecture
 import Domain
 import Foundation
 
-/// 홈 — 선택 날짜의 지출 요약 + 월 캘린더 + 전 기능 허브
+/// 홈 — 선택 날짜의 지출 요약 + 월 캘린더 + 지출 추가
 @Reducer
 public struct HomeFeature {
     @ObservableState
@@ -49,10 +49,8 @@ public struct HomeFeature {
         }
     }
 
-    /// 홈에서 바로 가는 화면
+    /// 홈에서 push하는 화면 (통계·예산은 탭으로 간다)
     public enum Shortcut: Equatable, Sendable, CaseIterable {
-        case budget
-        case statistics
         case fixedExpense
         case transactionList
     }
@@ -63,6 +61,8 @@ public struct HomeFeature {
         case previousMonthButtonTapped
         case nextMonthButtonTapped
         case dayTapped(Date)
+        /// 부모가 알려준다 — 방금 저장한 거래의 날짜를 보여준다
+        case transactionSaved(on: Date)
         case addButtonTapped
         case shortcutTapped(Shortcut)
         case transactionTapped(Transaction)
@@ -106,6 +106,15 @@ public struct HomeFeature {
 
             case let .dayTapped(day):
                 state.selectedDay = Calendar.current.startOfDay(for: day)
+                return .none
+
+            case let .transactionSaved(date):
+                let day = Calendar.current.startOfDay(for: date)
+                guard state.month.start <= day, day < state.month.end else {
+                    show(.month(containing: day), selecting: day, in: &state)
+                    return observe(&state)
+                }
+                state.selectedDay = day
                 return .none
 
             case .addButtonTapped:

@@ -1,17 +1,18 @@
-import BudgetFeature
 import ComposableArchitecture
 import DesignSystem
 import Domain
-import HomeFeature
 import OnboardingFeature
-import StatisticsFeature
 import SwiftUI
-import TransactionEditorFeature
-import TransactionListFeature
 
 struct AppView: View {
     @Bindable var store: StoreOf<AppFeature>
     @Environment(\.scenePhase) private var scenePhase
+
+    init(store: StoreOf<AppFeature>) {
+        self.store = store
+        // SwiftUI TabView는 선택하지 않은 탭 색을 바꾸는 API가 없다
+        UITabBar.appearance().unselectedItemTintColor = DesignSystemAsset.textTertiary.color
+    }
 
     var body: some View {
         // Group은 수정자를 조건부 자식마다 붙여 화면이 바뀔 때마다 onAppear가 다시 실행된다 — 안정적인 컨테이너에 붙인다
@@ -22,7 +23,7 @@ struct AppView: View {
                 OnboardingView(store: onboardingStore)
                     .transition(.opacity)
             } else {
-                main
+                tabs
                     .transition(.opacity)
             }
         }
@@ -34,27 +35,25 @@ struct AppView: View {
         }
     }
 
-    private var main: some View {
-        NavigationStack(path: $store.scope(state: \.path, action: \.path)) {
-            HomeView(store: store.scope(state: \.home, action: \.home))
-        } destination: { store in
-            switch store.case {
-            case let .transactionEditor(store):
-                TransactionEditorView(store: store)
-            case let .transactionList(store):
-                TransactionListView(store: store)
-            case let .statistics(store):
-                StatisticsView(store: store)
-            case let .budgetStatus(store):
-                BudgetStatusView(store: store)
-            case let .budgetSettings(store):
-                BudgetSettingsView(store: store)
-            case let .comingSoon(store):
-                ComingSoonView(store: store)
+    private var tabs: some View {
+        TabView(selection: $store.selectedTab) {
+            Tab("홈", systemImage: SDIcon.calendar.systemName, value: AppTab.home) {
+                HomeTabCoordinatorView(store: store.scope(state: \.home, action: \.home))
+            }
+            Tab("통계", systemImage: SDIcon.barChart.systemName, value: AppTab.statistics) {
+                StatisticsTabCoordinatorView(store: store.scope(state: \.statistics, action: \.statistics))
+            }
+            Tab("예산", systemImage: SDIcon.budget.systemName, value: AppTab.budget) {
+                BudgetTabCoordinatorView(store: store.scope(state: \.budget, action: \.budget))
+            }
+            Tab("설정", systemImage: SDIcon.settings.systemName, value: AppTab.settings) {
+                SettingsTabCoordinatorView(store: store.scope(state: \.settings, action: \.settings))
             }
         }
-        .sdToast($store.toast.sending(\.toastChanged))
+        // 토스트·예산 알림은 TabView 바깥에 둔다 — 탭이 바뀌어도 보인다
+        .sdToast($store.toast)
         .sdHapticPattern(hapticPattern, trigger: store.budgetAlertCount)
+        .sensoryFeedback(.selection, trigger: store.selectedTab)
     }
 
     private var hapticPattern: SDHapticPattern? {

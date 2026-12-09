@@ -152,5 +152,11 @@ struct StatisticsFeatureTests {
             $0.errorMessage = Failure().localizedDescription
         }
     }
-}
 
+    @Test func addTransactionButtonTapped_sendsDelegate() async {
+        let store = TestStore(initialState: StatisticsFeature.State(today: now)) { StatisticsFeature() }
+
+        await store.send(.addTransactionButtonTapped)
+        await store.receive(\.delegate.addTransaction)
+    }
+}

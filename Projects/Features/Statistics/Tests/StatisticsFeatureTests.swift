@@ -16,12 +16,49 @@ struct StatisticsFeatureTests {
 
     private var thisMonth: DateInterval { .month(containing: now) }
 
-    @Test func init_defaultsToThisMonthUntilToday_daily() {
+    @Test func init_defaultsToLast7Days_daily() {
         let state = StatisticsFeature.State(today: now)
 
-        #expect(state.period == DateInterval(start: thisMonth.start, end: day(1)))
+        #expect(state.preset == .last7)
+        #expect(state.period == DateInterval(start: day(-6), end: day(1)))
         #expect(state.tab == .average)
         #expect(state.unit == .day)
+    }
+
+    @Test func presets_coverTodayBackwards_andPickBarUnit() {
+        #expect(StatisticsFeature.Preset.last14.period(today: now) == DateInterval(start: day(-13), end: day(1)))
+        #expect(StatisticsFeature.Preset.last30.period(today: now) == DateInterval(start: day(-29), end: day(1)))
+        var state = StatisticsFeature.State(today: now)
+        state.period = StatisticsFeature.Preset.last14.period(today: now)
+        #expect(state.unit == .day)
+        state.period = StatisticsFeature.Preset.last30.period(today: now)
+        #expect(state.unit == .week)
+        #expect(state.bucketIntervals.count == 5)
+    }
+
+    @Test func presetTapped_replacesPeriod_clearsData_andReobserves_sameChipDoesNothing() async {
+        var state = StatisticsFeature.State(today: now)
+        state.transactionCount = 1
+        let requested = LockIsolated<[DateInterval]>([])
+        let store = TestStore(initialState: state) {
+            StatisticsFeature()
+        } withDependencies: {
+            $0.statisticsClient.observe = { period, _ in
+                requested.withValue { $0.append(period) }
+                return .finished()
+            }
+        }
+
+        await store.send(.presetTapped(.last7))
+        let last30 = StatisticsFeature.Preset.last30.period(today: now)
+        await store.send(.presetTapped(.last30)) {
+            $0.preset = .last30
+            $0.period = last30
+            $0.transactionCount = 0
+            $0.isLoading = true
+        }
+        await store.finish()
+        #expect(requested.value == [last30])
     }
 
     @Test func onAppear_observesPeriodWithDailyBuckets_andStoresSnapshot() async {
@@ -59,7 +96,7 @@ struct StatisticsFeatureTests {
 
         #expect(requested.value.map(\.0) == [initial.period])
         #expect(requested.value.map(\.1) == [intervals])
-        #expect(intervals.count == calendar.component(.day, from: now))
+        #expect(intervals.count == 7)
         #expect(!store.state.isEmpty)
         #expect(store.state.peakExpenseBucket?.start == day(0))
         #expect(store.state.expenseShares.map(\.category) == [.Default.food])
@@ -86,25 +123,54 @@ struct StatisticsFeatureTests {
             }
         }
 
-        await store.send(.periodButtonTapped) {
+        await store.send(.customPeriodTapped) {
             $0.periodPicker = PeriodPickerFeature.State(period: $0.period, today: self.now)
         }
-        await store.send(\.periodPicker.quickRangeTapped, 7) {
-            $0.periodPicker?.start = self.day(-6)
-            $0.periodPicker?.end = self.day(0)
-            $0.periodPicker?.displayedMonth = .month(containing: self.now)
+        await store.send(\.periodPicker.dayTapped, day(-40)) {
+            $0.periodPicker?.start = self.day(-40)
+            $0.periodPicker?.end = nil
+        }
+        await store.send(\.periodPicker.dayTapped, day(-20)) {
+            $0.periodPicker?.end = self.day(-20)
         }
         await store.send(\.periodPicker.confirmButtonTapped)
-        let lastWeek = DateInterval(start: day(-6), end: day(1))
-        await store.receive(\.periodPicker.delegate.selected, lastWeek) {
-            $0.period = lastWeek
+        let custom = DateInterval(start: day(-40), end: day(-19))
+        await store.receive(\.periodPicker.delegate.selected, custom) {
+            $0.preset = nil
+            $0.period = custom
             $0.periodPicker = nil
             $0.categoryTotals = []
             $0.transactionCount = 0
             $0.isLoading = true
         }
         await store.finish()
-        #expect(requested.value == [lastWeek])
+        #expect(requested.value == [custom])
+        #expect(store.state.unit == .week)
+    }
+
+    @Test func periodPicker_ignoresFutureDays_allowsSingleDay_andCapsAt365Days() async {
+        let store = TestStore(initialState: PeriodPickerFeature.State(period: DateInterval(start: day(-3), end: day(1)), today: now)) {
+            PeriodPickerFeature()
+        }
+
+        await store.send(.dayTapped(day(1)))
+        await store.send(.dayTapped(day(-2))) {
+            $0.start = self.day(-2)
+            $0.end = nil
+        }
+        await store.send(.dayTapped(day(-2))) { $0.end = self.day(-2) }
+        #expect(store.state.period == DateInterval(start: day(-2), end: day(-1)))
+        #expect(store.state.canConfirm)
+
+        await store.send(.dayTapped(day(-365))) {
+            $0.start = self.day(-365)
+            $0.end = nil
+        }
+        await store.send(.dayTapped(day(0))) { $0.end = self.day(0) }
+        #expect(store.state.dayCount == 366)
+        #expect(store.state.isTooLong)
+        #expect(!store.state.canConfirm)
+        await store.send(.confirmButtonTapped)
     }
 
     @Test func periodPicker_secondTapSetsEnd_swappingWhenEarlier() async {

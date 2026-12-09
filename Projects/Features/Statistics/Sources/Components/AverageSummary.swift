@@ -3,12 +3,18 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// "하루 평균 지출 23,400원" / "월 평균 …"
+/// "하루 평균 지출 23,400원" / "주 평균 …" / "월 평균 …"
 struct AverageSummary: View {
     let unit: StatisticsCalculator.Unit
     let average: TransactionSummary
 
-    private var prefix: String { unit == .day ? "하루 평균" : "월 평균" }
+    private var prefix: String {
+        switch unit {
+        case .day: "하루 평균"
+        case .week: "주 평균"
+        case .month: "월 평균"
+        }
+    }
 
     var body: some View {
         HStack(alignment: .top) {

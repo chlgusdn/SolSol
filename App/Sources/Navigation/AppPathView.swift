@@ -43,6 +43,8 @@ struct AppPathNavigationStack<Root: View>: View {
             root()
         } destination: { store in
             AppPathView(store: store)
+                // 앞 화면 제목이 없어 뒤로가기에 영문 "Back"이 붙는다 — 화살표만 보인다
+                .toolbarRole(.editor)
         }
     }
 }

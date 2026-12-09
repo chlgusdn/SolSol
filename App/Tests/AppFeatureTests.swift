@@ -33,9 +33,25 @@ struct AppFeatureTests {
         initialState.home.stack.path.append(.comingSoon(ComingSoonFeature.State(title: "고정 지출")))
         let store = TestStore(initialState: initialState) { AppFeature() }
 
-        await store.send(.binding(.set(\.selectedTab, .budget))) { $0.selectedTab = .budget }
-        await store.send(.binding(.set(\.selectedTab, .home))) { $0.selectedTab = .home }
+        await store.send(.tabTapped(.budget)) { $0.selectedTab = .budget }
+        await store.send(.tabTapped(.home)) { $0.selectedTab = .home }
         #expect(store.state.home.stack.path.count == 1)
+    }
+
+    @Test func reTappingSelectedTab_popsOnlyThatTabToRoot() async {
+        var initialState = AppFeature.State(today: now)
+        initialState.home.stack.path.append(.comingSoon(ComingSoonFeature.State(title: "고정 지출")))
+        initialState.home.stack.path.append(.comingSoon(ComingSoonFeature.State(title: "하위")))
+        initialState.budget.stack.path.append(.comingSoon(ComingSoonFeature.State(title: "예산 하위")))
+        let store = TestStore(initialState: initialState) { AppFeature() }
+
+        await store.send(.tabTapped(.home)) { $0.home.stack.path.removeAll() }
+        #expect(store.state.budget.stack.path.count == 1)
+
+        await store.send(.tabTapped(.budget)) { $0.selectedTab = .budget }
+        await store.send(.tabTapped(.budget)) { $0.budget.stack.path.removeAll() }
+        // 이미 첫 화면이면 아무것도 바뀌지 않는다
+        await store.send(.tabTapped(.budget))
     }
 
     @Test func transactionSaved_showsToastByTypeAndMode() async {

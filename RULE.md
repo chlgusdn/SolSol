@@ -283,7 +283,7 @@ AppFeature (Root/)            탭 선택 + 탭과 무관한 전역 일 (시간 �
 |------|--------|------|
 | 같은 탭 안 push / pop | `<Tab>TabCoordinator` | `StackState<AppPath.State>` |
 | 화면 위 시트·알림 | 그 화면의 Feature | `@Presents var destination` / `alert` |
-| 탭 전환 | `AppFeature` | `selectedTab` 바인딩. 코디네이터가 알릴 일은 `.delegate(TabEvent)`로 올린다 |
+| 탭 전환 · 첫 화면 복귀 | `AppFeature` | `.tabTapped(tab)` — 다른 탭이면 전환, 선택된 탭이면 그 탭 `stack.path`를 비운다. 코디네이터가 알릴 일은 `.delegate(TabEvent)`로 올린다 |
 | 탭과 무관한 표시 (토스트, 예산 알림) | `AppFeature` | TabView 바깥에 둔다 — 어느 탭에서든 보인다 |
 
 ### 규칙

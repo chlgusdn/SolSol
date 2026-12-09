@@ -36,7 +36,8 @@ struct AppView: View {
     }
 
     private var tabs: some View {
-        TabView(selection: $store.selectedTab) {
+        // 선택된 탭을 다시 누른 것도 알아야 해서 바인딩 대신 액션으로 보낸다
+        TabView(selection: Binding(get: { store.selectedTab }, set: { store.send(.tabTapped($0)) })) {
             Tab("홈", systemImage: SDIcon.calendar.systemName, value: AppTab.home) {
                 HomeTabCoordinatorView(store: store.scope(state: \.home, action: \.home))
             }

@@ -56,6 +56,36 @@ struct HomeTabCoordinatorTests {
         }
     }
 
+    @Test func saveDatedInAnotherMonth_returnsHomeOnThatMonthAndDay() async {
+        let clock = TestClock()
+        let lastMonth = DateInterval.month(containing: now).shiftedMonth(by: -1)
+        let savedDay = calendar.date(byAdding: .day, value: 9, to: lastMonth.start)!
+        let store = TestStore(initialState: HomeTabCoordinator.State(today: now)) {
+            HomeTabCoordinator()
+        } withDependencies: {
+            $0.date = .constant(now)
+            $0.uuid = .incrementing
+            $0.continuousClock = clock
+            $0.transactionClient.save = { _ in }
+            $0.transactionClient.observe = { _ in .finished() }
+        }
+        store.exhaustivity = .off(showSkippedAssertions: false)
+
+        await store.send(\.root.addButtonTapped)
+        await store.receive(\.root.delegate.addTransaction)
+        await store.send(\.stack.path[id: 0].transactionEditor.keypadTapped, .digit(5))
+        await store.send(\.stack.path[id: 0].transactionEditor.dateSelected, savedDay)
+        await store.send(\.stack.path[id: 0].transactionEditor.saveButtonTapped)
+        await store.receive(\.stack.path[id: 0].transactionEditor.delegate.saved)
+        await clock.advance(by: .milliseconds(650))
+        await store.receive(\.stack.delegate.returnedToRoot)
+        await store.receive(\.root.transactionSaved) {
+            $0.root.month = lastMonth
+            $0.root.selectedDay = self.calendar.startOfDay(for: savedDay)
+        }
+        #expect(store.state.stack.path.isEmpty)
+    }
+
     @Test func editTransaction_pushesEditor() async {
         let transaction = Domain.Transaction(id: UUID(1), type: .expense, amount: 5_000, category: .Default.food, title: "점심", date: now)
         let store = TestStore(initialState: HomeTabCoordinator.State(today: now)) {

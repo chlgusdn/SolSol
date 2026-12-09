@@ -35,6 +35,8 @@ struct AppFeature {
 
     enum Action: BindableAction {
         case binding(BindingAction<State>)
+        /// 탭 바를 눌렀을 때. 이미 선택된 탭이면 그 탭의 첫 화면으로 돌아간다
+        case tabTapped(AppTab)
         case onAppear
         case scenePhaseBecameActive
         case timeSynced(Date?)
@@ -70,6 +72,19 @@ struct AppFeature {
         Reduce { state, action in
             switch action {
             case .binding:
+                return .none
+
+            case let .tabTapped(tab):
+                guard tab == state.selectedTab else {
+                    state.selectedTab = tab
+                    return .none
+                }
+                switch tab {
+                case .home: state.home.stack.path.removeAll()
+                case .statistics: state.statistics.stack.path.removeAll()
+                case .budget: state.budget.stack.path.removeAll()
+                case .settings: state.settings.stack.path.removeAll()
+                }
                 return .none
 
             case .onAppear:

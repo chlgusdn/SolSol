@@ -23,7 +23,7 @@ struct HighlightsSection: View {
                 HighlightRow(
                     heading: "가장 큰 지출",
                     headingIcon: .alert,
-                    headingColor: DesignSystemAsset.danger.swiftUIColor,
+                    headingColor: DesignSystemAsset.expense.swiftUIColor,
                     transaction: largestExpense
                 )
             }

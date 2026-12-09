@@ -10,7 +10,7 @@ struct BudgetUsageView: View {
 
     private var percent: Int { Int((ratio * 100).rounded()) }
     private var color: Color {
-        ratio > 0.8 ? DesignSystemAsset.expense.swiftUIColor : DesignSystemAsset.primary.swiftUIColor
+        ratio > 0.8 ? DesignSystemAsset.caution.swiftUIColor : DesignSystemAsset.primary.swiftUIColor
     }
 
     var body: some View {

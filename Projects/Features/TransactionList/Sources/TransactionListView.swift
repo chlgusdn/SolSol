@@ -27,7 +27,7 @@ public struct TransactionListView: View {
             if let message = store.errorMessage {
                 Text(message)
                     .font(.sd.footnote)
-                    .foregroundStyle(DesignSystemAsset.expense.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.caution.swiftUIColor)
                     .padding(.horizontal, SDSpacing.page)
             }
 
@@ -85,7 +85,7 @@ public struct TransactionListView: View {
                         .listRowBackground(DesignSystemAsset.surface.swiftUIColor)
                         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                             Button("삭제") { store.send(.deleteSwiped(transaction)) }
-                                .tint(DesignSystemAsset.expense.swiftUIColor)
+                                .tint(DesignSystemAsset.caution.swiftUIColor)
                         }
                     }
                 } header: {

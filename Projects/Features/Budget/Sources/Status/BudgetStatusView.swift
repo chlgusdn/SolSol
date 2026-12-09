@@ -18,7 +18,7 @@ public struct BudgetStatusView: View {
                 if let message = store.errorMessage {
                     Text(message)
                         .font(.sd.footnote)
-                        .foregroundStyle(DesignSystemAsset.expense.swiftUIColor)
+                        .foregroundStyle(DesignSystemAsset.caution.swiftUIColor)
                 }
 
                 if let budget = store.budget, store.isExpired {

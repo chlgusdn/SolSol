@@ -34,6 +34,8 @@ public struct TransactionCategory: Identifiable, Hashable, Sendable {
     public static let nameLimit = 8
     /// 사용자 카테고리 아이콘
     public static let customIconKey = "tag"
+    /// 시스템이 쓰는 이름 — 사용자가 카테고리 이름으로 쓸 수 없다
+    public static let reservedNames: Set<String> = ["미분류"]
 
     /// 앞뒤 공백을 제거하고 1…`nameLimit`자면 이름을, 아니면 nil을 돌려준다.
     /// 글자 수는 DB `length()`와 같게 유니코드 스칼라 개수로 센다 (이모지 조합·조합형 한글은 여러 개로 셈)

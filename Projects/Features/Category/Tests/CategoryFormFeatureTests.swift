@@ -1,0 +1,113 @@
+import Clients
+import ComposableArchitecture
+import Domain
+import Foundation
+import Testing
+@testable import CategoryFeature
+
+@MainActor
+struct CategoryFormFeatureTests {
+    @Test func add_savesNewExpenseCategoryWithIconAndColor() async {
+        let added = LockIsolated<TransactionCategory?>(nil)
+        let store = TestStore(initialState: CategoryFormFeature.State()) {
+            CategoryFormFeature()
+        } withDependencies: {
+            $0.uuid = .incrementing
+            $0.categoryClient.fetchAll = { TransactionCategory.Default.all }
+            $0.categoryClient.add = { added.setValue($0) }
+        }
+
+        await store.send(.onAppear)
+        await store.receive(\.categoriesLoaded) {
+            $0.otherNames = Set(TransactionCategory.Default.all.map(\.name))
+        }
+        #expect(!store.state.canSave)
+        await store.send(\.binding.name, " 배달 ") { $0.name = " 배달 " }
+        await store.send(.iconTapped("food")) { $0.iconKey = "food" }
+        await store.send(.colorTapped("purple")) { $0.colorKey = "purple" }
+        #expect(store.state.previewName == "배달")
+        #expect(store.state.canSave)
+
+        await store.send(.saveButtonTapped) { $0.isSaving = true }
+        let expected = TransactionCategory(id: UUID(0), type: .expense, name: "배달", colorKey: "purple", iconKey: "food", sortOrder: 0)
+        await store.receive(.delegate(.saved(expected, isNew: true)))
+        #expect(added.value == expected)
+    }
+
+    @Test func nameIssues_blockSaving() async {
+        let store = TestStore(initialState: CategoryFormFeature.State()) { CategoryFormFeature() }
+        await store.send(.categoriesLoaded([TransactionCategory.Default.food, TransactionCategory.Default.income])) {
+            $0.otherNames = ["식비", "수입"]
+        }
+
+        await store.send(\.binding.name, "식비") { $0.name = "식비" }
+        #expect(store.state.nameIssue == .duplicate)
+        #expect(!store.state.canSave)
+
+        await store.send(\.binding.name, "미분류") { $0.name = "미분류" }
+        #expect(store.state.nameIssue == .reserved)
+        #expect(!store.state.canSave)
+
+        await store.send(\.binding.name, "123456789") { $0.name = "123456789" }
+        #expect(store.state.nameIssue == .tooLong)
+        #expect(store.state.nameLength == 9)
+        #expect(!store.state.canSave)
+
+        await store.send(\.binding.name, "   ") { $0.name = "   " }
+        #expect(store.state.nameIssue == nil)
+        #expect(!store.state.canSave)
+
+        await store.send(.saveButtonTapped)
+    }
+
+    @Test func edit_unchanged_cannotSave_thenUpdatesKeepingIdentity() async {
+        let updated = LockIsolated<TransactionCategory?>(nil)
+        let cafe = TransactionCategory.Default.cafe
+        let store = TestStore(initialState: CategoryFormFeature.State(mode: .edit(cafe))) {
+            CategoryFormFeature()
+        } withDependencies: {
+            $0.categoryClient.fetchAll = { TransactionCategory.Default.all }
+            $0.categoryClient.update = { updated.setValue($0) }
+        }
+
+        await store.send(.onAppear)
+        // 자기 이름은 중복으로 보지 않는다
+        await store.receive(\.categoriesLoaded) {
+            $0.otherNames = Set(TransactionCategory.Default.all.filter { $0.id != cafe.id }.map(\.name))
+        }
+        #expect(store.state.nameIssue == nil)
+        #expect(!store.state.canSave)
+
+        await store.send(.colorTapped("blue")) { $0.colorKey = "blue" }
+        #expect(store.state.canSave)
+        await store.send(.saveButtonTapped) { $0.isSaving = true }
+
+        var expected = cafe
+        expected.colorKey = "blue"
+        await store.receive(.delegate(.saved(expected, isNew: false)))
+        #expect(updated.value == expected)
+        #expect(updated.value?.isDefault == true)
+    }
+
+    @Test func saveFailure_showsMessageAndAllowsRetry() async {
+        struct Failure: Error, LocalizedError { var errorDescription: String? { "디스크가 가득 찼어요" } }
+        let store = TestStore(initialState: CategoryFormFeature.State()) {
+            CategoryFormFeature()
+        } withDependencies: {
+            $0.uuid = .incrementing
+            $0.categoryClient.add = { _ in throw Failure() }
+        }
+
+        await store.send(\.binding.name, "배달") { $0.name = "배달" }
+        await store.send(.saveButtonTapped) { $0.isSaving = true }
+        await store.receive(\.saveFailed) {
+            $0.isSaving = false
+            $0.errorMessage = "디스크가 가득 찼어요"
+        }
+        #expect(store.state.canSave)
+        await store.send(\.binding.name, "배달음식") {
+            $0.name = "배달음식"
+            $0.errorMessage = nil
+        }
+    }
+}

@@ -34,6 +34,12 @@ public enum SDIcon: String, CaseIterable, Sendable {
         self = Self.allCases.first { "\($0)" == key } ?? .tag
     }
 
+    /// Domain에 저장하는 키 (case 이름)
+    public var key: String { "\(self)" }
+
+    /// 카테고리 추가·편집 화면에서 고를 수 있는 아이콘 (PRD 3.1 — 기존 8키)
+    public static let categoryIcons: [SDIcon] = [.food, .cafe, .transport, .shopping, .leisure, .repeat, .tag, .money]
+
     public var systemName: String { rawValue }
     public var image: Image { Image(systemName: rawValue) }
 }

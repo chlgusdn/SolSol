@@ -41,7 +41,7 @@ struct ExpiredResult: View {
                     .accessibilityAddTraits(.isHeader)
                 Text("\(budget.startDate.dotDateFormatted) ~ \(budget.dueDate.dotDateFormatted)")
                     .font(.sd.footnote)
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
             }
 
             VStack(alignment: .leading, spacing: SDSpacing.m) {

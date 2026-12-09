@@ -29,7 +29,7 @@ struct MonthHeader: View {
         Button(action: action) {
             icon.image
                 .font(.system(size: SDSize.iconS, weight: .semibold))
-                .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                .foregroundStyle(DesignSystemAsset.inactive.swiftUIColor)
                 .frame(width: SDSize.touchTarget, height: SDSize.touchTarget)
                 .contentShape(Rectangle())
         }

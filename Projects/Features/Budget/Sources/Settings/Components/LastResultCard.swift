@@ -27,7 +27,7 @@ struct LastResultCard: View {
                     .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
                 Text("\(result.startDate.dotDateFormatted) ~ \(result.dueDate.dotDateFormatted)")
                     .font(.sd.caption)
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
             }
             Spacer(minLength: 0)
         }

@@ -34,7 +34,7 @@ struct InputFieldsCard: View {
                     .onSubmit { focusedField.wrappedValue = nil }
                 Text("\(memo.count)/\(Transaction.memoLimit)")
                     .font(.sd.caption)
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
                     .accessibilityLabel("메모 \(memo.count)자, 최대 \(Transaction.memoLimit)자")
             }
             Divider().overlay(DesignSystemAsset.border.swiftUIColor)
@@ -49,7 +49,7 @@ struct InputFieldsCard: View {
                     Spacer()
                     SDIcon.chevronRight.image
                         .font(.system(size: SDSize.iconS - SDSpacing.xs, weight: .semibold))
-                        .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                        .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
                 }
             }
             .buttonStyle(.plain)

@@ -28,7 +28,7 @@ struct UsageCard: View {
             HStack {
                 amount("지출 금액", spent, style: .expense)
                 Spacer()
-                amount(remaining < 0 ? "초과 금액" : "남은 예산", abs(remaining), style: remaining < 0 ? .expense : .income)
+                amount(remaining < 0 ? "초과 금액" : "남은 예산", abs(remaining), style: remaining < 0 ? .danger : .income)
             }
         }
         .sdCard()

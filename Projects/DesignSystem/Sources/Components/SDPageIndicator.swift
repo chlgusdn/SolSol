@@ -19,7 +19,7 @@ public struct SDPageIndicator: View {
                 Capsule()
                     .fill(index == current
                           ? DesignSystemAsset.primary.swiftUIColor
-                          : DesignSystemAsset.textTertiary.swiftUIColor)
+                          : DesignSystemAsset.inactive.swiftUIColor)
                     .frame(width: index == current ? SDSpacing.xxl : SDSpacing.s, height: SDSpacing.s)
             }
         }

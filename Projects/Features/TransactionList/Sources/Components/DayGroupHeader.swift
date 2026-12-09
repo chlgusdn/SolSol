@@ -15,7 +15,7 @@ struct DayGroupHeader: View {
             Spacer()
             Text("지출 \(expense.wonFormatted)")
                 .font(.sd.caption)
-                .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
         }
         .textCase(nil)
         .accessibilityElement(children: .combine)

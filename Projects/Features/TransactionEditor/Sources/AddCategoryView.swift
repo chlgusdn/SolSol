@@ -24,7 +24,7 @@ struct AddCategoryView: View {
                         .foregroundStyle(
                             store.nameLength > TransactionCategory.nameLimit
                                 ? DesignSystemAsset.caution.swiftUIColor
-                                : DesignSystemAsset.textTertiary.swiftUIColor
+                                : DesignSystemAsset.textSecondary.swiftUIColor
                         )
                 }
                 .padding(SDSpacing.m)

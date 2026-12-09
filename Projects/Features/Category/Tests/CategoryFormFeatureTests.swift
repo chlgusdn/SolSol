@@ -190,6 +190,43 @@ struct CategoryFormFeatureTests {
         #expect(dismissed.value)
     }
 
+    @Test func add_emptyName_changedIconOrColor_asksToDiscard_revertedDismisses() async {
+        let dismissed = LockIsolated(false)
+        let store = TestStore(initialState: CategoryFormFeature.State(defaultColorKey: "orange")) {
+            CategoryFormFeature()
+        } withDependencies: {
+            $0.dismiss = DismissEffect { dismissed.setValue(true) }
+        }
+
+        // 이름은 비운 채 색만 바꿔도 작성 중인 내용이다
+        await store.send(.colorTapped("blue")) { $0.colorKey = "blue" }
+        #expect(store.state.hasChanges)
+        await store.send(.backButtonTapped) { $0.alert = .discardChanges }
+        await store.send(.alert(.dismiss)) { $0.alert = nil }
+
+        // 아이콘만 바꿔도 마찬가지
+        await store.send(.colorTapped("orange")) { $0.colorKey = "orange" }
+        await store.send(.iconTapped("food")) { $0.iconKey = "food" }
+        #expect(store.state.hasChanges)
+        await store.send(.backButtonTapped) { $0.alert = .discardChanges }
+        await store.send(.alert(.dismiss)) { $0.alert = nil }
+        #expect(!dismissed.value)
+
+        // 처음 값으로 되돌리면 바로 나간다
+        await store.send(.iconTapped(TransactionCategory.customIconKey)) { $0.iconKey = TransactionCategory.customIconKey }
+        #expect(!store.state.hasChanges)
+        await store.send(.backButtonTapped)
+        #expect(dismissed.value)
+    }
+
+    @Test func edit_changedIcon_countsAsChange_revertedDoesNot() {
+        var state = CategoryFormFeature.State(mode: .edit(TransactionCategory.Default.cafe))
+        state.iconKey = "food"
+        #expect(state.hasChanges)
+        state.iconKey = TransactionCategory.Default.cafe.iconKey
+        #expect(!state.hasChanges)
+    }
+
     @Test func delete_onlyForCustom_confirmsThenDeletesAndReports() async {
         #expect(!CategoryFormFeature.State(mode: .edit(.Default.food)).canDelete)
         #expect(!CategoryFormFeature.State().canDelete)

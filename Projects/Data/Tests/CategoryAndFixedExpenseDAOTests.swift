@@ -30,6 +30,25 @@ struct CategoryDAOTests {
         let tooLong = TransactionCategory(id: UUID(), type: .expense, name: "123456789", colorKey: "red", sortOrder: 0)
         await #expect(throws: (any Error).self) { try await dao.add(tooLong) }
     }
+
+    @Test func update_changesNameIconColor_keepsTypeDefaultAndOrder() async throws {
+        let dao = CategoryDAO(database: try TestDatabase.make())
+        var food = TransactionCategory.Default.food
+        food.name = "밥"
+        food.iconKey = "cafe"
+        food.colorKey = "blue"
+        food.isDefault = false
+        food.sortOrder = 99
+
+        try await dao.update(food)
+
+        let saved = try #require(try await dao.fetchAll().first { $0.id == food.id })
+        #expect(saved.name == "밥")
+        #expect(saved.iconKey == "cafe")
+        #expect(saved.colorKey == "blue")
+        #expect(saved.isDefault == true)
+        #expect(saved.sortOrder == TransactionCategory.Default.food.sortOrder)
+    }
 }
 
 struct FixedExpenseDAOTests {

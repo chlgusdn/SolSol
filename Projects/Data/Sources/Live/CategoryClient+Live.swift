@@ -13,6 +13,7 @@ extension CategoryClient: @retroactive DependencyKey {
         return Self(
             fetchAll: dao.fetchAll,
             add: dao.add,
+            update: dao.update,
             observeAll: dao.observeAll
         )
     }

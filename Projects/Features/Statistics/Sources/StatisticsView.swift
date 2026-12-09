@@ -20,7 +20,17 @@ public struct StatisticsView: View {
             ScrollView {
                 VStack(spacing: SDSpacing.xl) {
                     VStack(spacing: SDSpacing.m) {
-                        PeriodButton(period: store.period) { store.send(.periodButtonTapped) }
+                        VStack(alignment: .leading, spacing: SDSpacing.xs) {
+                            PeriodChips(
+                                selection: store.preset,
+                                onPreset: { store.send(.presetTapped($0)) },
+                                onCustom: { store.send(.customPeriodTapped) }
+                            )
+                            Text(periodText)
+                                .font(.sd.caption)
+                                .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
+                                .frame(maxWidth: .infinity, alignment: .center)
+                        }
                         StatisticsTabBar(selection: store.tab) { store.send(.tabSelected($0)) }
                     }
 
@@ -115,25 +125,55 @@ public struct StatisticsView: View {
             SDChartPoint(
                 id: index,
                 label: bucketLabel(bucket.start),
-                title: store.unit == .day ? bucket.start.monthDayFormatted : bucket.start.yearMonthFormatted,
+                title: bucketTitle(index),
                 income: bucket.income,
                 expense: bucket.expense
             )
         }
     }
 
+    private var periodText: String {
+        let lastDay = Calendar.current.date(byAdding: .day, value: -1, to: store.period.end) ?? store.period.start
+        let days = StatisticsCalculator.dayCount(of: store.period)
+        return "\(store.period.start.dotDateFormatted) ~ \(lastDay.dotDateFormatted) · \(days)일"
+    }
+
+    /// 막대 아래 라벨 — 일별 "M/d", 주별 "M/d~", 월별 "M월" (기간이 해를 넘으면 "yy.M월")
     private func bucketLabel(_ date: Date) -> String {
-        let component: Calendar.Component = store.unit == .day ? .day : .month
-        let value = Calendar.current.component(component, from: date)
-        return store.unit == .day ? "\(value)" : "\(value)월"
+        let calendar = Calendar.current
+        let month = calendar.component(.month, from: date)
+        switch store.unit {
+        case .day: return "\(month)/\(calendar.component(.day, from: date))"
+        case .week: return "\(month)/\(calendar.component(.day, from: date))~"
+        case .month:
+            let lastDay = calendar.date(byAdding: .day, value: -1, to: store.period.end) ?? store.period.start
+            guard calendar.component(.year, from: store.period.start) != calendar.component(.year, from: lastDay) else {
+                return "\(month)월"
+            }
+            return "\(calendar.component(.year, from: date) % 100).\(month)월"
+        }
+    }
+
+    /// 툴팁·인사이트 제목 — 일별 "1월 15일", 주별 "1월 15일~1월 21일", 월별 "2025년 1월"
+    private func bucketTitle(_ index: Int) -> String {
+        let intervals = store.bucketIntervals
+        guard intervals.indices.contains(index) else { return "" }
+        let interval = intervals[index]
+        switch store.unit {
+        case .day: return interval.start.monthDayFormatted
+        case .week:
+            let lastDay = Calendar.current.date(byAdding: .day, value: -1, to: interval.end) ?? interval.start
+            return "\(interval.start.monthDayFormatted)~\(lastDay.monthDayFormatted)"
+        case .month: return interval.start.yearMonthFormatted
+        }
     }
 
     private var insight: String {
         switch store.tab {
         case .average:
-            guard let peak = store.peakExpenseBucket else { return "이 기간엔 지출이 없어요 😆" }
-            let when = store.unit == .day ? peak.start.monthDayFormatted : "\(bucketLabel(peak.start))"
-            return "\(when)에 가장 많이 지출했어요 😞"
+            guard let peak = store.peakExpenseBucket,
+                  let index = store.buckets.firstIndex(of: peak) else { return "이 기간엔 지출이 없어요 😆" }
+            return "\(bucketTitle(index))에 가장 많이 지출했어요 😞"
         case .trend:
             guard let rate = store.expenseTrendRate else { return "소비 추세를 알아보아요 😆" }
             switch rate {

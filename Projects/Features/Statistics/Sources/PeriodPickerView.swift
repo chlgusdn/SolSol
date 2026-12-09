@@ -1,5 +1,6 @@
 import ComposableArchitecture
 import Core
+import Domain
 import DesignSystem
 import SwiftUI
 
@@ -8,17 +9,10 @@ struct PeriodPickerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: SDSpacing.l) {
-            HStack(spacing: SDSpacing.s) {
-                ForEach([7, 14, 30], id: \.self) { days in
-                    Button("최근 \(days)일") { store.send(.quickRangeTapped(days: days)) }
-                        .font(.sd.callout)
-                        .foregroundStyle(DesignSystemAsset.textPrimary.swiftUIColor)
-                        .padding(.horizontal, SDSpacing.m)
-                        .frame(minHeight: SDSize.touchTarget)
-                        .background(Capsule().fill(DesignSystemAsset.background.swiftUIColor))
-                        .buttonStyle(.plain)
-                }
-            }
+            Text("기간 직접 선택")
+                .font(.sd.title)
+                .foregroundStyle(DesignSystemAsset.textPrimary.swiftUIColor)
+                .accessibilityAddTraits(.isHeader)
 
             HStack {
                 monthButton(.back, label: "이전 달", enabled: true) { store.send(.previousMonthButtonTapped) }
@@ -37,12 +31,13 @@ struct PeriodPickerView: View {
                 today: store.today,
                 selection: store.start,
                 range: store.range,
+                isEnabled: { $0 <= store.today },
                 onSelect: { store.send(.dayTapped($0)) }
             )
 
             Text(hint)
                 .font(.sd.caption)
-                .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
+                .foregroundStyle(store.isTooLong ? DesignSystemAsset.caution.swiftUIColor : DesignSystemAsset.textSecondary.swiftUIColor)
                 .frame(maxWidth: .infinity)
 
             Button("이 기간으로 볼게요") { store.send(.confirmButtonTapped) }
@@ -52,8 +47,8 @@ struct PeriodPickerView: View {
     }
 
     private var hint: String {
-        guard let end = store.end else { return "종료일을 골라요" }
-        let days = (Calendar.current.dateComponents([.day], from: store.start, to: end).day ?? 0) + 1
+        guard let end = store.end, let days = store.dayCount else { return "종료일을 골라요 · 같은 날을 누르면 하루만 봐요" }
+        if store.isTooLong { return "최대 \(StatisticsCalculator.maxPeriodDays)일까지 볼 수 있어요 · 지금 \(days)일" }
         return "\(store.start.dotDateFormatted) ~ \(end.dotDateFormatted) · \(days)일"
     }
 

@@ -21,6 +21,7 @@ public struct SDCalendar: View {
     private let range: ClosedRange<Date>?
     private let calendar: Calendar
     private let amount: (Date) -> Amount?
+    private let isEnabled: (Date) -> Bool
     private let onSelect: (Date) -> Void
 
     public init(
@@ -30,6 +31,7 @@ public struct SDCalendar: View {
         range: ClosedRange<Date>? = nil,
         calendar: Calendar = .current,
         amount: @escaping (Date) -> Amount? = { _ in nil },
+        isEnabled: @escaping (Date) -> Bool = { _ in true },
         onSelect: @escaping (Date) -> Void
     ) {
         self.month = month
@@ -38,6 +40,7 @@ public struct SDCalendar: View {
         self.range = range
         self.calendar = calendar
         self.amount = amount
+        self.isEnabled = isEnabled
         self.onSelect = onSelect
     }
 
@@ -115,6 +118,8 @@ public struct SDCalendar: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!isEnabled(day))
+        .opacity(isEnabled(day) ? 1 : SDOpacity.disabled)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(accessibilityLabel(day, isToday: isToday, amount: amount))
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)

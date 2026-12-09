@@ -4,6 +4,9 @@ import Foundation
 public enum StatisticsCalculator {
     public enum Unit: Equatable, Sendable {
         case day
+        /// 기간 시작일부터 7일씩 (마지막 칸은 7일보다 짧을 수 있다)
+        case week
+        /// 달력 월 (첫·마지막 칸은 기간 안의 날짜만)
         case month
     }
 
@@ -33,12 +36,22 @@ public enum StatisticsCalculator {
         }
     }
 
-    /// 31일 이하는 하루, 넘으면 월 단위
-    public static let dailyUnitLimit = 31
+    /// PRD 3.1: 1~14일은 일별, 15~90일은 주별, 91~365일은 월별
+    public static let dailyUnitLimit = 14
+    public static let weeklyUnitLimit = 90
+    /// 직접 선택할 수 있는 가장 긴 기간
+    public static let maxPeriodDays = 365
+
+    public static func dayCount(of period: DateInterval, calendar: Calendar = .current) -> Int {
+        calendar.dateComponents([.day], from: calendar.startOfDay(for: period.start), to: calendar.startOfDay(for: period.end)).day ?? 0
+    }
 
     public static func unit(for period: DateInterval, calendar: Calendar = .current) -> Unit {
-        let days = calendar.dateComponents([.day], from: period.start, to: period.end).day ?? 0
-        return days <= dailyUnitLimit ? .day : .month
+        switch dayCount(of: period, calendar: calendar) {
+        case ...dailyUnitLimit: .day
+        case ...weeklyUnitLimit: .week
+        default: .month
+        }
     }
 
     /// 기간을 빈틈없이 나눈 칸. 첫·마지막 칸은 기간 밖으로 나가지 않게 자른다
@@ -47,13 +60,17 @@ public enum StatisticsCalculator {
         unit: Unit,
         calendar: Calendar = .current
     ) -> [DateInterval] {
-        let component: Calendar.Component = unit == .day ? .day : .month
-        var cursor = unit == .day
-            ? calendar.startOfDay(for: period.start)
-            : DateInterval.month(containing: period.start, calendar: calendar).start
+        let (component, step): (Calendar.Component, Int) = switch unit {
+        case .day: (.day, 1)
+        case .week: (.day, 7)
+        case .month: (.month, 1)
+        }
+        var cursor = unit == .month
+            ? DateInterval.month(containing: period.start, calendar: calendar).start
+            : calendar.startOfDay(for: period.start)
         var result: [DateInterval] = []
         while cursor < period.end {
-            guard let next = calendar.date(byAdding: component, value: 1, to: cursor) else { break }
+            guard let next = calendar.date(byAdding: component, value: step, to: cursor) else { break }
             let start = max(cursor, period.start)
             let end = min(next, period.end)
             if start < end { result.append(DateInterval(start: start, end: end)) }

@@ -2,7 +2,8 @@ import ComposableArchitecture
 import Domain
 import Foundation
 
-/// 통계 기간 선택 시트 — 빠른 선택(최근 7·14·30일) + 범위 캘린더(첫 탭 시작일, 둘째 탭 종료일)
+/// 통계 "직접 선택" 시트 (앱의 유일한 바텀시트) — 범위 캘린더(첫 탭 시작일, 둘째 탭 종료일).
+/// 미래 날짜는 고를 수 없고, 하루(시작일 = 종료일)부터 최대 365일까지 볼 수 있다
 @Reducer
 public struct PeriodPickerFeature {
     @ObservableState
@@ -26,7 +27,15 @@ public struct PeriodPickerFeature {
             self.displayedMonth = .month(containing: end)
         }
 
-        public var canConfirm: Bool { end != nil }
+        public var canConfirm: Bool { end != nil && !isTooLong }
+
+        /// 시작일~종료일 날 수 (양 끝 포함)
+        public var dayCount: Int? {
+            guard let end else { return nil }
+            return (Calendar.current.dateComponents([.day], from: start, to: end).day ?? 0) + 1
+        }
+
+        public var isTooLong: Bool { (dayCount ?? 0) > StatisticsCalculator.maxPeriodDays }
         public var canMoveToNextMonth: Bool { displayedMonth.end <= DateInterval.month(containing: today).start }
 
         public var range: ClosedRange<Date> {
@@ -42,7 +51,6 @@ public struct PeriodPickerFeature {
 
     public enum Action: Equatable {
         case dayTapped(Date)
-        case quickRangeTapped(days: Int)
         case previousMonthButtonTapped
         case nextMonthButtonTapped
         case confirmButtonTapped
@@ -61,6 +69,7 @@ public struct PeriodPickerFeature {
             switch action {
             case let .dayTapped(date):
                 let day = Calendar.current.startOfDay(for: date)
+                guard day <= state.today else { return .none }
                 if state.end == nil {
                     // 종료일이 시작일보다 앞이면 서로 바꾼다
                     state.end = max(day, state.start)
@@ -69,12 +78,6 @@ public struct PeriodPickerFeature {
                     state.start = day
                     state.end = nil
                 }
-                return .none
-
-            case let .quickRangeTapped(days):
-                state.end = state.today
-                state.start = Calendar.current.date(byAdding: .day, value: -(days - 1), to: state.today) ?? state.today
-                state.displayedMonth = .month(containing: state.today)
                 return .none
 
             case .previousMonthButtonTapped:
@@ -87,7 +90,7 @@ public struct PeriodPickerFeature {
                 return .none
 
             case .confirmButtonTapped:
-                guard let period = state.period else { return .none }
+                guard state.canConfirm, let period = state.period else { return .none }
                 return .send(.delegate(.selected(period)))
 
             case .delegate:

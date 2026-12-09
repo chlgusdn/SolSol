@@ -13,10 +13,31 @@ struct StatisticsCalculatorTests {
         calendar.date(from: DateComponents(year: 2026, month: month, day: day))!
     }
 
-    @Test func unit_upTo31Days_isDay_longerIsMonth() {
-        #expect(StatisticsCalculator.unit(for: DateInterval(start: day(1, 1), end: day(2, 1)), calendar: calendar) == .day)
-        #expect(StatisticsCalculator.unit(for: DateInterval(start: day(9, 1), end: day(9, 8)), calendar: calendar) == .day)
-        #expect(StatisticsCalculator.unit(for: DateInterval(start: day(1, 1), end: day(2, 2)), calendar: calendar) == .month)
+    @Test func unit_followsPRD_day14_week90_monthAbove() {
+        func unit(_ days: Int) -> StatisticsCalculator.Unit {
+            StatisticsCalculator.unit(
+                for: DateInterval(start: day(1, 1), end: calendar.date(byAdding: .day, value: days, to: day(1, 1))!),
+                calendar: calendar
+            )
+        }
+        #expect(unit(1) == .day)
+        #expect(unit(14) == .day)
+        #expect(unit(15) == .week)
+        #expect(unit(90) == .week)
+        #expect(unit(91) == .month)
+        #expect(unit(365) == .month)
+    }
+
+    @Test func bucketIntervals_weekly_stepSevenDaysFromStart_lastMayBeShorter() {
+        let period = DateInterval(start: day(9, 3), end: day(9, 20))
+
+        let intervals = StatisticsCalculator.bucketIntervals(for: period, unit: .week, calendar: calendar)
+
+        #expect(intervals == [
+            DateInterval(start: day(9, 3), end: day(9, 10)),
+            DateInterval(start: day(9, 10), end: day(9, 17)),
+            DateInterval(start: day(9, 17), end: day(9, 20))
+        ])
     }
 
     @Test func bucketIntervals_daily_coverWholePeriod() {

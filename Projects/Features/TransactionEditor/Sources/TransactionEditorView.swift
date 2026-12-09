@@ -90,9 +90,6 @@ public struct TransactionEditorView: View {
             }
         }
         .sdToast($store.toast)
-        .sheet(item: $store.scope(state: \.destination?.addCategory, action: \.destination.addCategory)) { store in
-            AddCategoryView(store: store).sdSheetStyle()
-        }
         .sdSheet(isPresented: $store.isDatePickerPresented) {
             DatePickerSheet(date: store.date) { store.send(.dateSelected($0)) }
         }

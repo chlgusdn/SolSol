@@ -123,7 +123,7 @@ struct TransactionListFeatureTests {
         await store.send(.addButtonTapped)
         await store.receive(\.delegate.addTransaction)
         await store.send(.transactionTapped(lunch))
-        await store.receive(\.delegate.editTransaction, lunch)
+        await store.receive(\.delegate.showTransaction, lunch)
         await store.send(.budgetSetupButtonTapped)
         await store.receive(\.delegate.openBudgetSettings)
     }

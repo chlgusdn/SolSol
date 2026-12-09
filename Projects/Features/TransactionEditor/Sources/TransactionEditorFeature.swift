@@ -7,11 +7,6 @@ import Foundation
 /// 수익/지출 입력·수정 — 키패드 금액 + 카테고리·제목·메모·날짜·고정 지출
 @Reducer
 public struct TransactionEditorFeature {
-    @Reducer(state: .equatable, action: .equatable)
-    public enum Destination {
-        case addCategory(AddCategoryFeature)
-    }
-
     @ObservableState
     public struct State: Equatable {
         public enum Mode: Equatable, Sendable {
@@ -34,7 +29,6 @@ public struct TransactionEditorFeature {
         public var shakeCount = 0
         public var toast: String?
         public var isDatePickerPresented = false
-        @Presents public var destination: Destination.State?
         @Presents public var alert: AlertState<Action.Alert>?
 
         /// 새 거래 작성
@@ -90,13 +84,14 @@ public struct TransactionEditorFeature {
         case keypadTapped(AmountInput.Key)
         case categoryTapped(TransactionCategory.ID)
         case addCategoryButtonTapped
+        /// 카테고리 추가 화면에서 저장하고 돌아왔을 때 (App이 보낸다)
+        case categoryAdded(TransactionCategory)
         case fixedToggled
         case dateRowTapped
         case dateSelected(Date)
         case saveButtonTapped
         case saveFinished(Transaction)
         case saveFailed(String)
-        case destination(PresentationAction<Destination.Action>)
         case alert(PresentationAction<Alert>)
         case delegate(Delegate)
 
@@ -105,6 +100,7 @@ public struct TransactionEditorFeature {
         @CasePathable
         public enum Delegate: Equatable, Sendable {
             case saved(Transaction, isNew: Bool)
+            case addCategory
         }
     }
 
@@ -175,7 +171,13 @@ public struct TransactionEditorFeature {
                 return .none
 
             case .addCategoryButtonTapped:
-                state.destination = .addCategory(AddCategoryFeature.State())
+                return .send(.delegate(.addCategory))
+
+            case let .categoryAdded(category):
+                if !state.expenseCategories.contains(where: { $0.id == category.id }) {
+                    state.expenseCategories.append(category)
+                }
+                state.categoryID = category.id
                 return .none
 
             case .fixedToggled:
@@ -230,17 +232,10 @@ public struct TransactionEditorFeature {
                 }
                 return .none
 
-            case let .destination(.presented(.addCategory(.delegate(.added(category))))):
-                state.expenseCategories.append(category)
-                state.categoryID = category.id
-                state.destination = nil
-                return .none
-
-            case .destination, .alert, .delegate:
+            case .alert, .delegate:
                 return .none
             }
         }
-        .ifLet(\.$destination, action: \.destination)
         .ifLet(\.$alert, action: \.alert)
     }
 }

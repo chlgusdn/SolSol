@@ -74,7 +74,7 @@ public struct HomeFeature {
         @CasePathable
         public enum Delegate: Equatable, Sendable {
             case addTransaction(on: Date)
-            case editTransaction(Transaction)
+            case showTransaction(Transaction)
             case open(Shortcut)
         }
     }
@@ -124,7 +124,7 @@ public struct HomeFeature {
                 return .send(.delegate(.open(shortcut)))
 
             case let .transactionTapped(transaction):
-                return .send(.delegate(.editTransaction(transaction)))
+                return .send(.delegate(.showTransaction(transaction)))
 
             case let .transactionsUpdated(transactions):
                 state.isLoading = false

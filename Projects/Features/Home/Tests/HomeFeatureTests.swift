@@ -248,7 +248,7 @@ struct HomeFeatureTests {
         await store.send(.addButtonTapped)
         await store.receive(\.delegate.addTransaction)
         await store.send(.transactionTapped(lunch))
-        await store.receive(\.delegate.editTransaction, lunch)
+        await store.receive(\.delegate.showTransaction, lunch)
         for shortcut in HomeFeature.Shortcut.allCases {
             await store.send(.shortcutTapped(shortcut))
             await store.receive(\.delegate.open, shortcut)

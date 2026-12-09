@@ -14,8 +14,9 @@ struct CategoryDAO: Sendable {
         let base = CategoryMapper.toRecord(category)
         try await database.write { db in
             var record = base
+            // 미분류(sortOrder 999)는 숨은 카테고리라 순서 계산에서 뺀다
             let last = try CategoryRecord
-                .where { $0.type.eq(record.type) }
+                .where { $0.type.eq(record.type) && $0.id.neq(TransactionCategory.Default.uncategorized.id) }
                 .select { $0.sortOrder.max() }
                 .fetchOne(db) ?? nil
             record.sortOrder = (last ?? 0) + 1
@@ -37,6 +38,21 @@ struct CategoryDAO: Sendable {
         }
     }
 
+    /// 사용자 카테고리를 지운다. 그 거래는 "미분류"로 옮기고, 한 트랜잭션으로 처리해 실패하면 둘 다 되돌린다.
+    /// 기본 카테고리는 지우지 않는다
+    func delete(id: TransactionCategory.ID) async throws {
+        try await database.write { db in
+            guard let record = try CategoryRecord.where({ $0.id.eq(id) }).fetchOne(db), !record.isDefault else {
+                throw CategoryDAOError.cannotDeleteDefault
+            }
+            try TransactionRecord
+                .where { $0.categoryID.eq(id) }
+                .update { $0.categoryID = TransactionCategory.Default.uncategorized.id }
+                .execute(db)
+            try CategoryRecord.where { $0.id.eq(id) }.delete().execute(db)
+        }
+    }
+
     func observeAll() -> AsyncThrowingStream<[TransactionCategory], any Error> {
         observeDatabase(database) { db in try Self.fetchAll(in: db) }
     }
@@ -47,4 +63,8 @@ struct CategoryDAO: Sendable {
             .fetchAll(db)
             .map(CategoryMapper.toDomain)
     }
+}
+
+enum CategoryDAOError: Error, Equatable {
+    case cannotDeleteDefault
 }

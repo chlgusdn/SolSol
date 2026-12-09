@@ -31,6 +31,11 @@ extension AppPathStack {
                 return .none
             }
             return .send(.path(.element(id: editorID, action: .transactionEditor(.categoryAdded(category)))))
+
+        case .deleted:
+            guard state.path.ids.contains(id) else { return .none }
+            state.path.pop(from: id)
+            return .none
         }
     }
 }

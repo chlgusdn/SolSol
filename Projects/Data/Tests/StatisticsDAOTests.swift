@@ -102,4 +102,23 @@ struct StatisticsDAOTests {
         #expect(updated?.transactionCount == 1)
         #expect(updated?.bucketTotals == [TransactionSummary(expense: 12_000)])
     }
+
+    @Test func snapshot_includesUncategorizedExpensesInCategoryTotals() async throws {
+        let database = try TestDatabase.make()
+        let categories = CategoryDAO(database: database)
+        let transactions = TransactionDAO(database: database)
+        let custom = TransactionCategory(id: UUID(), type: .expense, name: "배달", colorKey: "orange", sortOrder: 0)
+        try await categories.add(custom)
+        try await transactions.save(transaction(.expense, 20_000, custom, on: date(9, 1)))
+        try await transactions.save(transaction(.expense, 30_000, .Default.food, on: date(9, 1)))
+        try await categories.delete(id: custom.id)
+
+        let period = DateInterval(start: day(9, 1), end: day(9, 2))
+        let snapshot = try await database.read { db in try StatisticsDAO.snapshot(period, [period], in: db) }
+        let shares = StatisticsCalculator.expenseShares(snapshot.categoryTotals)
+
+        #expect(shares.map { $0.category?.name } == ["식비", "미분류"])
+        #expect(shares.map(\.amount) == [30_000, 20_000])
+        #expect(abs(shares.reduce(0) { $0 + $1.ratio } - 1.0) < 0.0001)
+    }
 }

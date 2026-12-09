@@ -52,7 +52,7 @@ public struct CategoryListFeature {
                 .cancellable(id: CancelID.observation, cancelInFlight: true)
 
             case let .categoriesChanged(categories):
-                state.categories = categories.filter { $0.type == .expense }
+                state.categories = categories.filter { $0.type == .expense && !$0.isSystem }
                 state.loadErrorMessage = nil
                 return .none
 

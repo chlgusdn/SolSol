@@ -15,7 +15,8 @@ struct DesignSystemTests {
             "primary", "primaryStrong", "income", "expense", "caution", "danger", "warning",
             "background", "surface", "surfaceDark", "textPrimary", "textSecondary", "textTertiary", "inactive", "warningText", "border", "onPrimary",
             "chartIncome", "chartExpense", "calendarSunday", "calendarSaturday",
-            "categoryRed", "categoryAmber", "categoryGreen", "categoryBlue", "categoryPurple", "categoryBrand"
+            "categoryOrange", "categoryBrown", "categoryBlue", "categoryPurple", "categoryTeal", "categoryIndigo",
+            "categoryBrand", "categoryGray"
         ]
         for name in names {
             #expect(UIColor(named: name, in: .module, compatibleWith: nil) != nil, "\(name) missing")
@@ -26,6 +27,13 @@ struct DesignSystemTests {
         for color in SDCategoryColor.allCases {
             #expect(SDCategoryColor(rawValue: color.rawValue) == color)
         }
+    }
+
+    /// 팔레트 6색은 기본 6종 순서(식비·카페·교통·쇼핑·레저·구독)와 같고, 수입·미분류 전용 색은 고를 수 없다
+    @Test func categoryPalette_isSixUserColors_withoutReservedOnes() {
+        #expect(SDCategoryColor.palette.map(\.rawValue) == ["orange", "brown", "blue", "purple", "teal", "indigo"])
+        #expect(!SDCategoryColor.palette.contains(.brand))
+        #expect(!SDCategoryColor.palette.contains(.gray))
     }
 
     @Test func designTokens_matchDesignDocument() {

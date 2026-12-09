@@ -12,6 +12,8 @@ public struct CategoryClient: Sendable {
     public var add: @Sendable (_ category: TransactionCategory) async throws -> Void
     /// 이름·아이콘·색을 바꾼다. 유형·기본 여부·정렬 순서는 바뀌지 않는다
     public var update: @Sendable (_ category: TransactionCategory) async throws -> Void
+    /// 사용자 카테고리를 지우고 그 거래를 "미분류"로 옮긴다 (한 트랜잭션). 기본 카테고리는 지울 수 없다
+    public var delete: @Sendable (_ id: TransactionCategory.ID) async throws -> Void
     public var observeAll: @Sendable () -> AsyncThrowingStream<[TransactionCategory], any Error> = { .finished() }
 }
 
@@ -42,6 +44,11 @@ extension CategoryClient: TestDependencyKey {
                     items[index].name = category.name
                     items[index].colorKey = category.colorKey
                     items[index].iconKey = category.iconKey
+                }
+            },
+            delete: { id in
+                await store.update { items in
+                    items.removeAll { $0.id == id && !$0.isDefault }
                 }
             },
             observeAll: { store.stream() }

@@ -11,7 +11,7 @@ struct CategoryDAOTests {
 
         try await dao.add(delivery)
 
-        let expenses = try await dao.fetchAll().filter { $0.type == .expense }
+        let expenses = try await dao.fetchAll().filter { $0.type == .expense && !$0.isSystem }
         #expect(expenses.last?.id == delivery.id)
         #expect(expenses.last?.sortOrder == TransactionCategory.Default.expenses.count + 1)
         #expect(expenses.last?.isDefault == false)
@@ -21,7 +21,7 @@ struct CategoryDAOTests {
         let dao = CategoryDAO(database: try TestDatabase.make())
         for raw in ["🇰🇷🇰🇷🇰🇷🇰🇷", "12345678", "배달".decomposedStringWithCanonicalMapping] {
             let name = try #require(TransactionCategory.validatedName(raw))
-            try await dao.add(TransactionCategory(id: UUID(), type: .expense, name: name, colorKey: "red", sortOrder: 0))
+            try await dao.add(TransactionCategory(id: UUID(), type: .expense, name: name, colorKey: "orange", sortOrder: 0))
         }
     }
 
@@ -41,7 +41,7 @@ struct CategoryDAOTests {
         for name in accepted {
             let saved = try #require(TransactionCategory.validatedName(name), "\(name)")
             let id = UUID()
-            try await dao.add(TransactionCategory(id: id, type: .expense, name: saved, colorKey: "red", sortOrder: 0))
+            try await dao.add(TransactionCategory(id: id, type: .expense, name: saved, colorKey: "orange", sortOrder: 0))
             let stored = try #require(try await dao.fetchAll().first { $0.id == id })
             // 정규화 없이 그대로 저장된다 — NFD는 NFD로 남아 스칼라 수가 카운터와 같다
             #expect(Array(stored.name.unicodeScalars) == Array(saved.unicodeScalars), "\(name)")
@@ -50,15 +50,42 @@ struct CategoryDAOTests {
             #expect(TransactionCategory.validatedName(name) == nil, "\(name)")
             let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
             await #expect(throws: (any Error).self, "\(name)") {
-                try await dao.add(TransactionCategory(id: UUID(), type: .expense, name: trimmed, colorKey: "red", sortOrder: 0))
+                try await dao.add(TransactionCategory(id: UUID(), type: .expense, name: trimmed, colorKey: "orange", sortOrder: 0))
             }
         }
     }
 
     @Test func add_nameLongerThanLimit_isRejectedByDatabase() async throws {
         let dao = CategoryDAO(database: try TestDatabase.make())
-        let tooLong = TransactionCategory(id: UUID(), type: .expense, name: "123456789", colorKey: "red", sortOrder: 0)
+        let tooLong = TransactionCategory(id: UUID(), type: .expense, name: "123456789", colorKey: "orange", sortOrder: 0)
         await #expect(throws: (any Error).self) { try await dao.add(tooLong) }
+    }
+
+    @Test func delete_movesTransactionsToUncategorized_inOneTransaction_andKeepsDefaults() async throws {
+        let database = try TestDatabase.make()
+        let dao = CategoryDAO(database: database)
+        let transactions = TransactionDAO(database: database)
+        let delivery = TransactionCategory(id: UUID(), type: .expense, name: "배달", colorKey: "orange", sortOrder: 0)
+        try await dao.add(delivery)
+        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let chicken = Transaction(id: UUID(), type: .expense, amount: 20_000, category: delivery, title: "치킨", date: now)
+        let lunch = Transaction(id: UUID(), type: .expense, amount: 9_000, category: .Default.food, title: "점심", date: now)
+        try await transactions.save(chicken)
+        try await transactions.save(lunch)
+
+        try await dao.delete(id: delivery.id)
+
+        #expect(try await dao.fetchAll().contains { $0.id == delivery.id } == false)
+        let saved = try await transactions.fetch(DateInterval(start: .distantPast, end: .distantFuture))
+        #expect(saved.first { $0.id == chicken.id }?.category == .Default.uncategorized)
+        #expect(saved.first { $0.id == chicken.id }?.amount == 20_000)
+        #expect(saved.first { $0.id == lunch.id }?.category == .Default.food)
+
+        // 기본 카테고리(미분류 포함)는 지우지 않고 아무것도 바꾸지 않는다
+        for id in [TransactionCategory.Default.food.id, TransactionCategory.Default.uncategorized.id] {
+            await #expect(throws: CategoryDAOError.cannotDeleteDefault) { try await dao.delete(id: id) }
+        }
+        #expect(try await transactions.fetch(DateInterval(start: .distantPast, end: .distantFuture)).first { $0.id == lunch.id }?.category == .Default.food)
     }
 
     @Test func update_changesNameIconColor_keepsTypeDefaultAndOrder() async throws {

@@ -63,9 +63,9 @@ public struct SDDonutChart: View {
 
 #Preview {
     SDDonutChart(slices: [
-        .init(id: 0, label: "카페", amount: 39_650, ratio: 0.3965, color: .amber),
+        .init(id: 0, label: "카페", amount: 39_650, ratio: 0.3965, color: .brown),
         .init(id: 1, label: "레저", amount: 32_180, ratio: 0.3218, color: .blue),
-        .init(id: 2, label: "교통", amount: 20_140, ratio: 0.2014, color: .green),
+        .init(id: 2, label: "교통", amount: 20_140, ratio: 0.2014, color: .blue),
         .init(id: 3, label: "기타", amount: 8_030, ratio: 0.0803, color: nil)
     ])
     .padding(SDSpacing.page)

@@ -5,7 +5,7 @@ public struct TransactionCategory: Identifiable, Hashable, Sendable {
     public let id: UUID
     public var type: TransactionType
     public var name: String
-    /// DesignSystem `SDCategoryColor`의 rawValue (`red`, `amber`, `green`, `blue`, `purple`, `brand`)
+    /// DesignSystem `SDCategoryColor`의 rawValue (`orange`, `brown`, `blue`, `purple`, `teal`, `indigo`, 수입 `brand`, 미분류 `gray`)
     public var colorKey: String
     /// DesignSystem `SDIcon`의 case 이름 (`food`, `cafe`, `tag` …)
     public var iconKey: String
@@ -34,6 +34,9 @@ public struct TransactionCategory: Identifiable, Hashable, Sendable {
     public static let nameLimit = 8
     /// 사용자 카테고리 아이콘
     public static let customIconKey = "tag"
+    /// "미분류"처럼 사용자가 고르거나 관리하지 않는 시스템 카테고리
+    public var isSystem: Bool { id == Default.uncategorized.id }
+
     /// 시스템이 쓰는 이름 — 사용자가 카테고리 이름으로 쓸 수 없다
     public static let reservedNames: Set<String> = ["미분류"]
 
@@ -49,18 +52,25 @@ public struct TransactionCategory: Identifiable, Hashable, Sendable {
 // MARK: - 기본 카테고리
 
 extension TransactionCategory {
-    /// 마이그레이션 `v2`가 생성하는 기본 카테고리 (id 고정)
+    /// 마이그레이션 `v2`가 생성하는 기본 카테고리 (id 고정). 색은 `v4`에서 바뀐 값
     public enum Default {
         public static let income = TransactionCategory(
             id: UUID(uuidString: "00000000-0000-0000-0000-000000000100")!,
             type: .income, name: "수입", colorKey: "brand", iconKey: "money", isDefault: true, sortOrder: 0
         )
-        public static let food = expense(1, "식비", color: "red", icon: "food")
-        public static let cafe = expense(2, "카페", color: "amber", icon: "cafe")
-        public static let transport = expense(3, "교통", color: "green", icon: "transport")
+        public static let food = expense(1, "식비", color: "orange", icon: "food")
+        public static let cafe = expense(2, "카페", color: "brown", icon: "cafe")
+        public static let transport = expense(3, "교통", color: "blue", icon: "transport")
         public static let shopping = expense(4, "쇼핑", color: "purple", icon: "shopping")
-        public static let leisure = expense(5, "레저", color: "blue", icon: "leisure")
-        public static let subscription = expense(6, "구독", color: "blue", icon: "repeat")
+        public static let leisure = expense(5, "레저", color: "teal", icon: "leisure")
+        public static let subscription = expense(6, "구독", color: "indigo", icon: "repeat")
+
+        /// 마이그레이션 `v4`가 만드는 숨은 지출 카테고리. 사용자 카테고리를 지우면 그 거래가 여기로 옮겨진다.
+        /// 거래 입력 칩·카테고리 관리 목록에는 보이지 않고, 거래 행·상세·통계에는 회색으로 보인다
+        public static let uncategorized = TransactionCategory(
+            id: UUID(uuidString: "00000000-0000-0000-0000-000000000200")!,
+            type: .expense, name: "미분류", colorKey: "gray", iconKey: "tag", isDefault: true, sortOrder: 999
+        )
 
         public static let expenses: [TransactionCategory] = [food, cafe, transport, shopping, leisure, subscription]
         public static let all: [TransactionCategory] = [income] + expenses

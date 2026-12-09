@@ -35,7 +35,7 @@ public struct CategoryFormFeature {
         public var errorMessage: String?
         @Presents public var alert: AlertState<Action.Alert>?
 
-        public init(mode: Mode = .add, defaultColorKey: String = "amber") {
+        public init(mode: Mode = .add, defaultColorKey: String = "orange") {
             self.mode = mode
             switch mode {
             case .add:
@@ -50,6 +50,11 @@ public struct CategoryFormFeature {
         }
 
         public var isEditing: Bool { mode != .add }
+
+        /// 사용자 카테고리만 지울 수 있다 (기본 6종은 편집만)
+        public var canDelete: Bool {
+            if case let .edit(category) = mode { !category.isDefault } else { false }
+        }
         public var trimmedName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
         /// DB `length()`와 같게 유니코드 스칼라 개수로 센다
         public var nameLength: Int { trimmedName.unicodeScalars.count }
@@ -86,11 +91,13 @@ public struct CategoryFormFeature {
     public enum Action: BindableAction, Equatable {
         case onAppear
         case backButtonTapped
+        case deleteButtonTapped
         case categoriesLoaded([TransactionCategory])
         case iconTapped(String)
         case colorTapped(String)
         case saveButtonTapped
         case saveFailed(String)
+        case deleteFinished(TransactionCategory)
         case binding(BindingAction<State>)
         case alert(PresentationAction<Alert>)
         case delegate(Delegate)
@@ -98,11 +105,13 @@ public struct CategoryFormFeature {
         @CasePathable
         public enum Alert: Equatable, Sendable {
             case confirmDiscard
+            case confirmDelete
         }
 
         @CasePathable
         public enum Delegate: Equatable, Sendable {
             case saved(TransactionCategory, isNew: Bool)
+            case deleted(TransactionCategory)
         }
     }
 
@@ -134,6 +143,25 @@ public struct CategoryFormFeature {
 
             case .alert(.presented(.confirmDiscard)):
                 return .run { [dismiss] _ in await dismiss() }
+
+            case .deleteButtonTapped:
+                guard state.canDelete, !state.isSaving else { return .none }
+                state.alert = .confirmDelete(name: state.originalName)
+                return .none
+
+            case .alert(.presented(.confirmDelete)):
+                guard case let .edit(category) = state.mode, state.canDelete else { return .none }
+                state.isSaving = true
+                state.errorMessage = nil
+                return .run { [categoryClient] send in
+                    try await categoryClient.delete(id: category.id)
+                    await send(.deleteFinished(category))
+                } catch: { error, send in
+                    await send(.saveFailed(error.localizedDescription))
+                }
+
+            case let .deleteFinished(category):
+                return .send(.delegate(.deleted(category)))
 
             case .onAppear:
                 return .run { [categoryClient] send in
@@ -198,7 +226,25 @@ public struct CategoryFormFeature {
     }
 }
 
+extension CategoryFormFeature.State {
+    /// 지우기 확인창에는 편집 중인 이름이 아니라 저장된 이름을 보인다
+    var originalName: String {
+        if case let .edit(category) = mode { category.name } else { trimmedName }
+    }
+}
+
 extension AlertState where Action == CategoryFormFeature.Action.Alert {
+    public static func confirmDelete(name: String) -> Self {
+        AlertState {
+            TextState("'\(name)' 카테고리를 삭제할까요?")
+        } actions: {
+            ButtonState(role: .destructive, action: .confirmDelete) { TextState("삭제") }
+            ButtonState(role: .cancel) { TextState("취소") }
+        } message: {
+            TextState("기존 거래는 '미분류'로 바뀌어요")
+        }
+    }
+
     public static let discardChanges = AlertState {
         TextState("작성 중인 내용을 버릴까요?")
     } actions: {

@@ -41,7 +41,7 @@ struct CategoryFormFeatureTests {
 
     @Test func nameIssues_blockSaving() async {
         let store = TestStore(initialState: CategoryFormFeature.State()) { CategoryFormFeature() }
-        let netflix = TransactionCategory(id: UUID(9), type: .expense, name: "Netflix", colorKey: "red", sortOrder: 9)
+        let netflix = TransactionCategory(id: UUID(9), type: .expense, name: "Netflix", colorKey: "orange", sortOrder: 9)
         await store.send(.categoriesLoaded([TransactionCategory.Default.food, TransactionCategory.Default.income, netflix])) {
             $0.otherNames = ["식비", "수입", "Netflix"]
         }
@@ -188,5 +188,57 @@ struct CategoryFormFeatureTests {
         await store.send(.backButtonTapped) { $0.alert = .discardChanges }
         await store.send(.alert(.presented(.confirmDiscard))) { $0.alert = nil }
         #expect(dismissed.value)
+    }
+
+    @Test func delete_onlyForCustom_confirmsThenDeletesAndReports() async {
+        #expect(!CategoryFormFeature.State(mode: .edit(.Default.food)).canDelete)
+        #expect(!CategoryFormFeature.State().canDelete)
+
+        let deleted = LockIsolated<TransactionCategory.ID?>(nil)
+        let custom = TransactionCategory(id: UUID(9), type: .expense, name: "배달", colorKey: "orange", iconKey: "food", sortOrder: 7)
+        let store = TestStore(initialState: CategoryFormFeature.State(mode: .edit(custom))) {
+            CategoryFormFeature()
+        } withDependencies: {
+            $0.categoryClient.delete = { deleted.setValue($0) }
+        }
+
+        await store.send(\.binding.name, "배달음식") {
+            $0.name = "배달음식"
+            $0.isNameTouched = true
+        }
+        // 확인창은 저장된 이름으로 묻는다
+        await store.send(.deleteButtonTapped) { $0.alert = .confirmDelete(name: "배달") }
+        await store.send(.alert(.dismiss)) { $0.alert = nil }
+        #expect(deleted.value == nil)
+
+        await store.send(.deleteButtonTapped) { $0.alert = .confirmDelete(name: "배달") }
+        await store.send(.alert(.presented(.confirmDelete))) {
+            $0.alert = nil
+            $0.isSaving = true
+        }
+        await store.receive(\.deleteFinished)
+        await store.receive(.delegate(.deleted(custom)))
+        #expect(deleted.value == custom.id)
+    }
+
+    @Test func deleteFailure_showsMessage() async {
+        struct Failure: Error, LocalizedError { var errorDescription: String? { "삭제 실패" } }
+        let custom = TransactionCategory(id: UUID(9), type: .expense, name: "배달", colorKey: "orange", sortOrder: 7)
+        var state = CategoryFormFeature.State(mode: .edit(custom))
+        state.alert = .confirmDelete(name: "배달")
+        let store = TestStore(initialState: state) {
+            CategoryFormFeature()
+        } withDependencies: {
+            $0.categoryClient.delete = { _ in throw Failure() }
+        }
+
+        await store.send(.alert(.presented(.confirmDelete))) {
+            $0.alert = nil
+            $0.isSaving = true
+        }
+        await store.receive(\.saveFailed) {
+            $0.isSaving = false
+            $0.errorMessage = "삭제 실패"
+        }
     }
 }

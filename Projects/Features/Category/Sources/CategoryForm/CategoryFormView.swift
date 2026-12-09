@@ -32,7 +32,7 @@ public struct CategoryFormView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            Button(store.isEditing ? "저장하기" : "추가하기") {
+            Button(store.isEditing ? "저장" : "추가하기") {
                 isNameFocused = false
                 store.send(.saveButtonTapped)
             }
@@ -97,6 +97,7 @@ public struct CategoryFormView: View {
 
     private var issueMessage: String? {
         switch store.nameIssue {
+        case .empty: store.isNameTouched ? "카테고리 이름을 입력해 주세요" : nil
         case .tooLong: "\(TransactionCategory.nameLimit)자까지 입력할 수 있어요"
         case .duplicate: "이미 있는 이름이에요"
         case .reserved: "'\(store.trimmedName)'은 쓸 수 없는 이름이에요"

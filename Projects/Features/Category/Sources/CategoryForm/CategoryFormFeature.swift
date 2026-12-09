@@ -15,6 +15,7 @@ public struct CategoryFormFeature {
         }
 
         public enum NameIssue: Equatable, Sendable {
+            case empty
             case tooLong
             case duplicate
             case reserved
@@ -28,6 +29,8 @@ public struct CategoryFormFeature {
         public var colorKey: String
         /// 중복 검사용 다른 카테고리 이름 (onAppear에 불러온다)
         public var otherNames: Set<String> = []
+        /// 이름 칸을 한 번이라도 고쳤는지 — 처음 연 빈 칸에는 "입력해 주세요"를 띄우지 않는다
+        public var isNameTouched = false
         public var isSaving = false
         public var errorMessage: String?
 
@@ -51,10 +54,16 @@ public struct CategoryFormFeature {
         public var nameLength: Int { trimmedName.unicodeScalars.count }
 
         public var nameIssue: NameIssue? {
+            if trimmedName.isEmpty { return .empty }
             if nameLength > TransactionCategory.nameLimit { return .tooLong }
-            if TransactionCategory.reservedNames.contains(trimmedName) { return .reserved }
-            if otherNames.contains(trimmedName) { return .duplicate }
+            if TransactionCategory.reservedNames.contains(where: isSameName) { return .reserved }
+            if otherNames.contains(where: isSameName) { return .duplicate }
             return nil
+        }
+
+        /// 앞뒤 공백을 자르고 대소문자를 무시해 같은 이름인지 본다 ("Netflix" == "netflix ")
+        private func isSameName(_ other: String) -> Bool {
+            other.trimmingCharacters(in: .whitespacesAndNewlines).caseInsensitiveCompare(trimmedName) == .orderedSame
         }
 
         public var hasChanges: Bool {
@@ -98,6 +107,11 @@ public struct CategoryFormFeature {
         BindingReducer()
         Reduce { state, action in
             switch action {
+            case .binding(\.name):
+                state.isNameTouched = true
+                state.errorMessage = nil
+                return .none
+
             case .binding:
                 state.errorMessage = nil
                 return .none

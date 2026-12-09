@@ -21,8 +21,13 @@ struct CategoryFormFeatureTests {
         await store.receive(\.categoriesLoaded) {
             $0.otherNames = Set(TransactionCategory.Default.all.map(\.name))
         }
+        #expect(store.state.nameIssue == .empty)
+        #expect(!store.state.isNameTouched)
         #expect(!store.state.canSave)
-        await store.send(\.binding.name, " 배달 ") { $0.name = " 배달 " }
+        await store.send(\.binding.name, " 배달 ") {
+            $0.name = " 배달 "
+            $0.isNameTouched = true
+        }
         await store.send(.iconTapped("food")) { $0.iconKey = "food" }
         await store.send(.colorTapped("purple")) { $0.colorKey = "purple" }
         #expect(store.state.previewName == "배달")
@@ -36,11 +41,20 @@ struct CategoryFormFeatureTests {
 
     @Test func nameIssues_blockSaving() async {
         let store = TestStore(initialState: CategoryFormFeature.State()) { CategoryFormFeature() }
-        await store.send(.categoriesLoaded([TransactionCategory.Default.food, TransactionCategory.Default.income])) {
-            $0.otherNames = ["식비", "수입"]
+        let netflix = TransactionCategory(id: UUID(9), type: .expense, name: "Netflix", colorKey: "red", sortOrder: 9)
+        await store.send(.categoriesLoaded([TransactionCategory.Default.food, TransactionCategory.Default.income, netflix])) {
+            $0.otherNames = ["식비", "수입", "Netflix"]
         }
 
-        await store.send(\.binding.name, "식비") { $0.name = "식비" }
+        await store.send(\.binding.name, "식비") {
+            $0.name = "식비"
+            $0.isNameTouched = true
+        }
+        #expect(store.state.nameIssue == .duplicate)
+        #expect(!store.state.canSave)
+
+        // 대소문자·앞뒤 공백만 다른 이름도 중복이다
+        await store.send(\.binding.name, "  nETFLIX ") { $0.name = "  nETFLIX " }
         #expect(store.state.nameIssue == .duplicate)
         #expect(!store.state.canSave)
 
@@ -54,7 +68,7 @@ struct CategoryFormFeatureTests {
         #expect(!store.state.canSave)
 
         await store.send(\.binding.name, "   ") { $0.name = "   " }
-        #expect(store.state.nameIssue == nil)
+        #expect(store.state.nameIssue == .empty)
         #expect(!store.state.canSave)
 
         await store.send(.saveButtonTapped)
@@ -70,7 +84,18 @@ struct CategoryFormFeatureTests {
             ("🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷", 10, false),
             ("👨‍👩‍👧", 5, true),
             ("👨‍👩‍👧가나다", 8, true),
-            ("👨‍👩‍👧가나다라", 9, false)
+            ("👨‍👩‍👧가나다라", 9, false),
+            // 분해된 한글(NFD): "가" = ᄀ + ᅡ 스칼라 2개
+            ("\u{1100}\u{1161}", 2, true),
+            (String(repeating: "\u{1100}\u{1161}", count: 4), 8, true),
+            (String(repeating: "\u{1100}\u{1161}", count: 5), 10, false),
+            // 피부색 이모지: 👍🏽 = 👍 + 🏽 스칼라 2개
+            ("👍🏽", 2, true),
+            ("👍🏽👍🏽👍🏽👍🏽", 8, true),
+            ("👍🏽👍🏽👍🏽👍🏽가", 9, false),
+            // 앞뒤 공백은 세지 않는다
+            ("  가나다라마바사아  ", 8, true),
+            (" 가나다라마바사아자 ", 9, false)
         ]
         for (name, scalars, canSave) in cases {
             state.name = name
@@ -118,7 +143,10 @@ struct CategoryFormFeatureTests {
             $0.categoryClient.add = { _ in throw Failure() }
         }
 
-        await store.send(\.binding.name, "배달") { $0.name = "배달" }
+        await store.send(\.binding.name, "배달") {
+            $0.name = "배달"
+            $0.isNameTouched = true
+        }
         await store.send(.saveButtonTapped) { $0.isSaving = true }
         await store.receive(\.saveFailed) {
             $0.isSaving = false

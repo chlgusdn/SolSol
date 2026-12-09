@@ -59,6 +59,29 @@ struct AppPathStackTests {
         #expect(store.state.path.count == 1)
     }
 
+    @Test func budgetAmount_pushesEntry_thenConfirmReturnsToSettingsWithAmount() async {
+        var settings = BudgetSettingsFeature.State(today: now)
+        settings.hasLoaded = true
+        let store = TestStore(initialState: stack(.budgetSettings(settings))) {
+            AppPathStack()
+        }
+
+        await store.send(\.path[id: 0].budgetSettings.amountRowTapped, .budget)
+        await store.receive(\.path[id: 0].budgetSettings.delegate.enterAmount) {
+            $0.path[id: 1] = .budgetAmountEntry(AmountEntryFeature.State(field: .budget, amount: 0))
+        }
+        await store.send(\.path[id: 1].budgetAmountEntry.keypadTapped, .digit(5)) {
+            $0.path[id: 1, case: \.budgetAmountEntry]?.amount = 5
+        }
+        await store.send(\.path[id: 1].budgetAmountEntry.confirmButtonTapped)
+        await store.receive(\.path[id: 1].budgetAmountEntry.delegate.confirmed) {
+            $0.path.pop(from: 1)
+        }
+        await store.receive(\.path[id: 0].budgetSettings.amountEntered) {
+            $0.path[id: 0, case: \.budgetSettings]?.draft = settings.draft.withAmount(5)
+        }
+    }
+
     @Test func editedTransactionSaved_popsToPreviousScreenOnly() async {
         let clock = TestClock()
         let store = TestStore(initialState: stack(.transactionEditor(TransactionEditorFeature.State(transaction: lunch)))) {

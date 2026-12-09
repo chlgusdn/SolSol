@@ -22,6 +22,9 @@ struct AppPathView: View {
         case let .budgetSettings(store):
             BudgetSettingsView(store: store)
                 .toolbar(.hidden, for: .tabBar)
+        case let .budgetAmountEntry(store):
+            AmountEntryView(store: store)
+                .toolbar(.hidden, for: .tabBar)
         case let .categoryList(store):
             CategoryListView(store: store)
         case let .categoryForm(store):

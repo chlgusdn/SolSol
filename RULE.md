@@ -92,7 +92,7 @@ Domain       → Foundation만
 - 거래 상세(`TransactionEditor/Sources/Detail/`): Transaction 합치기 때 함께 옮김
 - Data: `Records/`의 `BucketTotal`·`CategoryExpenseTotal`·`TransactionWithCategory`(→ `Selections/`), v1 마이그레이션이 `AppDatabase.swift` 안에 있음, `BudgetAndSettingsDAOTests`·`CategoryAndFixedExpenseDAOTests`(DAO 2개를 한 파일에서 검증), `Tests/TestSupport.swift`(→ `Tests/Support/`)
 - Domain: `Calculators/Date+Time.swift`, `Calculators/MonthInterval.swift`(`DateInterval` 확장, → `Extensions/`)
-- DesignSystem: `Components/SDCategoryColor.swift`(→ `Foundation/Tokens/`), `DatePickSheet`(Budget)·`DatePickerSheet`(TransactionEditor) 중복(→ `SDDatePickerSheet`)
+- DesignSystem: `Components/SDCategoryColor.swift`(→ `Foundation/Tokens/`), `InlineDatePicker`(Budget, SDCalendar 기반)·거래 입력 인라인 `DatePicker`(TransactionEditor) 두 방식 공존(→ 하나로 맞추기)
 
 ### 네이밍
 - 타입: `UpperCamelCase`. Feature는 `XxxFeature` / `XxxView`, Client는 `XxxClient`, DAO는 `XxxDAO`, 레코드는 `XxxRecord`

@@ -36,9 +36,11 @@ public struct BudgetSettingsView: View {
                     SettingRow(icon: .calendar, tint: DesignSystemAsset.categoryBlue.swiftUIColor, title: "시작일", value: store.draft.startDate.dotDateFormatted) {
                         store.send(.dateRowTapped(.start))
                     }
+                    inlineCalendar(.start, selection: store.draft.startDate)
                     SettingRow(icon: .calendar, tint: DesignSystemAsset.categoryBlue.swiftUIColor, title: "만기일", value: store.draft.dueDate.dotDateFormatted) {
                         store.send(.dateRowTapped(.due))
                     }
+                    inlineCalendar(.due, selection: store.draft.dueDate)
                     SettingRow(icon: .alert, tint: DesignSystemAsset.danger.swiftUIColor, title: "위험 알림 금액", value: amountText(store.draft.dangerAmount)) {
                         store.send(.amountRowTapped(.danger))
                     }
@@ -69,6 +71,7 @@ public struct BudgetSettingsView: View {
                 }
             }
             .padding(SDSpacing.page)
+            .animation(.sd.standard, value: store.expandedDateField)
         }
         .safeAreaInset(edge: .bottom) {
             Button("저장하기") { store.send(.saveButtonTapped) }
@@ -88,19 +91,20 @@ public struct BudgetSettingsView: View {
                     .accessibilityAddTraits(.isHeader)
             }
         }
-        .sheet(item: $store.scope(state: \.amountEntry, action: \.amountEntry)) { store in
-            AmountEntryView(store: store).sdSheetStyle()
-        }
-        .sheet(item: $store.datePickerField) { field in
-            DatePickSheet(
-                title: field == .start ? "시작일" : "만기일",
-                date: field == .start ? store.draft.startDate : store.draft.dueDate,
-                today: store.today
-            ) { store.send(.dateSelected(field, $0)) }
-            .sdSheetStyle()
-        }
+        .sdDiscardableBack(hasChanges: store.hasChanges) { store.send(.backButtonTapped) }
+        .alert($store.scope(state: \.alert, action: \.alert))
         .sensoryFeedback(.success, trigger: store.savedCount)
         .onAppear { store.send(.onAppear) }
+    }
+
+    @ViewBuilder
+    private func inlineCalendar(_ field: BudgetSettingsFeature.DateField, selection: Date) -> some View {
+        if store.expandedDateField == field {
+            InlineDatePicker(selection: selection, today: store.today) {
+                store.send(.dateSelected(field, $0))
+            }
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
     }
 
     private func amountText(_ amount: Int) -> String {

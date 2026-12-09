@@ -7,7 +7,7 @@
 
 | 문서 | 내용 | 언제 읽나 |
 |------|------|----------|
-| `AGENTS.md` | 프로젝트 개요, 구조, 명령어, 작업 절차, Git 규칙(git flow), 완료 체크리스트 | 항상 (가장 먼저) |
+| `AGENTS.md` | 프로젝트 개요, 구조, 명령어, 작업 절차, 공통 규칙 안내, 완료 체크리스트 | 항상 (가장 먼저) |
 | [`RULE.md`](RULE.md) | 코드 규칙 — 모듈 의존성, 파일 생성, 네이밍, Domain / Client / Data / Reducer / Store / 내비게이션 / 동시성 / 시간 / 테스트 | Swift 코드를 작성·수정할 때 |
 | [`DESIGN.md`](DESIGN.md) | 디자인 규칙 — 토큰(색상·폰트·간격·라운드·모션), 컴포넌트, 접근성, 문구 | View / DesignSystem을 작성·수정할 때 |
 
@@ -122,85 +122,10 @@ mise가 활성화되지 않은 셸에서는 앞에 `mise exec --`를 붙인다.
 ### 스키마 변경
 새 마이그레이션을 추가한다. 기존 마이그레이션은 수정하지 않는다 (RULE.md §4).
 
-## Git 규칙
+## 브랜치 · 커밋 · PR · 리뷰 규칙
+브랜치·커밋·PR·리뷰 규칙과 주석·`if-else` 스타일은 팀 공통 개발 규칙을 따른다. 규칙 문서 위치는 작업 지시서로 전달된다. 규칙은 규칙 ID(예: `GIT-01`)로 인용한다.
 
-**git flow** 원칙을 따른다.
-
-### 브랜치
-| 브랜치 | 분기 원천 | 머지 대상 | 용도 |
-|--------|----------|----------|------|
-| `main` | — | — | 배포된 상태만. 직접 커밋 금지. 머지마다 버전 태그(`vX.Y.Z`) |
-| `develop` | `main` | — | 다음 배포를 위한 통합 브랜치. 직접 커밋 금지 |
-| `feature/<kebab-case>` | `develop` | `develop` | 기능 개발 (예: `feature/transaction-input`) |
-| `bugfix/<kebab-case>` | `develop` | `develop` | 배포 전 버그 수정 |
-| `release/<X.Y.Z>` | `develop` | `main` + `develop` | 배포 준비 (버전 올리기, 마지막 수정만. 새 기능 금지) |
-| `hotfix/<X.Y.Z>` | `main` | `main` + `develop` | 배포된 버전의 긴급 수정 |
-
-- 에이전트는 작업 전 `git status --short --branch`로 현재 브랜치를 확인하고, `main`/`develop`이면 위 표에 맞는 브랜치를 새로 만든다
-- 머지된 feature / bugfix / release / hotfix 브랜치는 삭제한다
-
-### 머지 방식
-
-| 방향 | 방식 | 이유 |
-|------|------|------|
-| `feature/*`, `bugfix/*` → `develop` | **rebase merge** (merge commit 없음) | `develop` 히스토리를 한 줄로 유지 |
-| `develop`(또는 `release/*`) → `main` | **merge commit** (`--no-ff`) | 배포 단위를 merge commit 하나로 남김 |
-| `hotfix/*` → `main` | **merge commit** (`--no-ff`) | 배포 단위 기록 |
-| `release/*`, `hotfix/*` → `develop` (역반영) | **merge commit** (`--no-ff`) | 이미 `main`에 들어간 커밋을 rebase로 복제하지 않기 위해 |
-
-**feature → develop (rebase merge)**
-```bash
-git switch feature/xxx
-git fetch origin
-git rebase origin/develop          # 충돌 해결 후 빌드·테스트 통과 확인
-git push --force-with-lease        # 본인 feature 브랜치에만 허용
-git switch develop
-git pull --rebase
-git merge --ff-only feature/xxx    # fast-forward만 허용 — 실패하면 rebase부터 다시
-git push
-```
-GitHub PR에서는 **"Rebase and merge"** 를 쓴다.
-
-**develop → main (merge commit)**
-```bash
-git switch main
-git pull
-git merge --no-ff develop -m "[release]: vX.Y.Z"
-git tag vX.Y.Z
-git push && git push --tags
-```
-GitHub PR에서는 **"Create a merge commit"** 을 쓴다.
-
-- `main`, `develop`은 rebase하거나 force push하지 않는다. 히스토리 재작성은 본인 feature/bugfix 브랜치에서만
-- `develop`을 최신화할 때도 `git pull --rebase`로 불필요한 merge commit을 만들지 않는다
-- rebase 후에는 반드시 다시 빌드하고 테스트를 통과시킨 뒤 머지한다
-
-### 커밋 메시지
-```
-[type]: 한국어 요약 (무엇을 왜, 50자 안팎)
-
-(선택) 본문 — 변경 이유, 영향 범위
-```
-
-| type | 용도 |
-|------|------|
-| `feat` | 새 기능, 화면, 모듈 |
-| `fix` | 버그 수정 |
-| `refactor` | 동작 변화 없는 구조 개선 |
-| `test` | 테스트 추가·수정만 |
-| `docs` | AGENTS.md / RULE.md / DESIGN.md 등 문서 |
-| `chore` | 빌드 설정, 의존성, Tuist, 파일 정리 |
-| `release` | `main` 머지 commit, 버전 올리기 (`[release]: v1.2.0`) |
-| `hotfix` | 배포 버전 긴급 수정 |
-
-- 예: `[feat]: 거래 수정 화면 push 내비게이션 추가`, `[fix]: 월 이동 시 관찰 스트림 중복 구독 수정`
-- 커밋 하나에 논리적 변경 하나. 코드 변경과 그에 맞는 테스트는 같은 커밋에 넣는다
-- 커밋 전 완료 체크리스트(아래)를 통과시킨다. 빌드나 테스트가 깨진 상태로 커밋하지 않는다
 - 사용자가 요청하기 전에는 커밋·푸시하지 않는다
-
-## 주석
-- 코드만 봐서는 알 수 없는 **이유·제약**만 한 줄로 적는다. 코드가 하는 일을 다시 설명하지 않는다
-- 여러 줄 배경 설명은 커밋 메시지나 PR 본문에 쓴다
 
 ## 절대 하지 말 것
 - `Derived/`, `*.xcodeproj`, `*.xcworkspace` 직접 수정 — Tuist가 생성한다
@@ -209,8 +134,6 @@ GitHub PR에서는 **"Create a merge commit"** 을 쓴다.
 - Combine 사용
 - `Package.resolved`의 버전을 의도 없이 올리기
 - Tuist 4.209.0 미만 사용 — SPM Package Traits를 무시해 빌드가 깨진다
-- `main` / `develop`에 직접 커밋, rebase, force push
-- feature → develop을 merge commit으로, develop → main을 rebase/squash로 머지
 
 ## 완료 체크리스트
 작업을 끝냈다고 보고하기 전에 확인한다.

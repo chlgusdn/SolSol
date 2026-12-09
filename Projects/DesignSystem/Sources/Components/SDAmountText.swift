@@ -12,6 +12,8 @@ public struct SDAmountText: View {
         case income
         /// 부호 없이 지출 색
         case expense
+        /// 부호 없이 `danger` — 예산 초과 금액
+        case danger
     }
 
     private let amount: Int
@@ -42,6 +44,7 @@ public struct SDAmountText: View {
                 : DesignSystemAsset.textPrimary.swiftUIColor
         case .income: DesignSystemAsset.income.swiftUIColor
         case .expense: DesignSystemAsset.expense.swiftUIColor
+        case .danger: DesignSystemAsset.danger.swiftUIColor
         }
     }
 }

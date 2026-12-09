@@ -14,14 +14,14 @@ struct DueDial: View {
             VStack(spacing: SDSpacing.xxs) {
                 Text("만기까지")
                     .font(.sd.caption)
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
                 Text("\(daysRemaining)일")
                     .font(.sd.displayHero)
                     .foregroundStyle(DesignSystemAsset.textPrimary.swiftUIColor)
                     .contentTransition(.numericText(value: Double(daysRemaining)))
                 Text(dueDate.dotDateFormatted)
                     .font(.sd.caption)
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
             }
         }
         .frame(width: DialMetrics.size, height: DialMetrics.size)

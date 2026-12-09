@@ -55,7 +55,7 @@ public struct SDButtonStyle: ButtonStyle {
         switch kind {
         case .primary: DesignSystemAsset.onPrimary.swiftUIColor
         case .secondary: DesignSystemAsset.textPrimary.swiftUIColor
-        case .text: DesignSystemAsset.primary.swiftUIColor
+        case .text: DesignSystemAsset.primaryStrong.swiftUIColor
         }
     }
 
@@ -64,7 +64,7 @@ public struct SDButtonStyle: ButtonStyle {
         switch kind {
         case .primary:
             RoundedRectangle(cornerRadius: SDRadius.s)
-                .fill(DesignSystemAsset.cta.swiftUIColor)
+                .fill(DesignSystemAsset.primaryStrong.swiftUIColor)
         case .secondary:
             RoundedRectangle(cornerRadius: SDRadius.s)
                 .fill(DesignSystemAsset.surface.swiftUIColor)

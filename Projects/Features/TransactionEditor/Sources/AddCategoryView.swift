@@ -23,8 +23,8 @@ struct AddCategoryView: View {
                         .font(.sd.caption)
                         .foregroundStyle(
                             store.nameLength > TransactionCategory.nameLimit
-                                ? DesignSystemAsset.expense.swiftUIColor
-                                : DesignSystemAsset.textTertiary.swiftUIColor
+                                ? DesignSystemAsset.caution.swiftUIColor
+                                : DesignSystemAsset.textSecondary.swiftUIColor
                         )
                 }
                 .padding(SDSpacing.m)
@@ -33,7 +33,7 @@ struct AddCategoryView: View {
                 if let message = store.errorMessage {
                     Text(message)
                         .font(.sd.caption)
-                        .foregroundStyle(DesignSystemAsset.expense.swiftUIColor)
+                        .foregroundStyle(DesignSystemAsset.caution.swiftUIColor)
                 }
             }
 

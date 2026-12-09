@@ -73,7 +73,7 @@ Domain       → Foundation만
 | Feature 테스트 | `Features/<기능>/Tests/` | 화면마다 `<Screen>FeatureTests.swift` |
 | App 루트 | `App/Sources/Root/` | `AppFeature.swift`, `AppView.swift` |
 | 탭 코디네이터 | `App/Sources/Coordinators/` | `<Tab>TabCoordinator.swift`, `<Tab>TabCoordinatorView.swift` |
-| push 대상·이동 규칙 | `App/Sources/Navigation/` | `AppPath.swift`, 기능별 `AppPath+<기능>.swift` |
+| push 대상·이동 규칙 | `App/Sources/Navigation/` | `AppPath.swift`, `AppPathStack.swift`(탭 공용 스택), 기능별 `AppPath+<기능>.swift`, `AppPathView.swift`(push 화면 연결), `TabEvent.swift`(탭 → `AppFeature` 알림) |
 | 임시 화면 | `App/Sources/Placeholder/` | `ComingSoonFeature.swift` 등 |
 | 확장 | 해당 모듈 `Sources/Extensions/` | `Type+기능.swift` (예: `Int+Currency.swift`) |
 | 테스트 공용 도우미 | 해당 모듈 `Tests/Support/` | `TestDatabase.swift`, `TestCalendar.swift` |
@@ -92,7 +92,6 @@ Domain       → Foundation만
 - Data: `Records/`의 `BucketTotal`·`CategoryExpenseTotal`·`TransactionWithCategory`(→ `Selections/`), v1 마이그레이션이 `AppDatabase.swift` 안에 있음, `BudgetAndSettingsDAOTests`·`CategoryAndFixedExpenseDAOTests`(DAO 2개를 한 파일에서 검증), `Tests/TestSupport.swift`(→ `Tests/Support/`)
 - Domain: `Calculators/Date+Time.swift`, `Calculators/MonthInterval.swift`(`DateInterval` 확장, → `Extensions/`)
 - DesignSystem: `Components/SDCategoryColor.swift`(→ `Foundation/Tokens/`), `DatePickSheet`(Budget)·`DatePickerSheet`(TransactionEditor) 중복(→ `SDDatePickerSheet`)
-- App: 탭·코디네이터 없이 `AppFeature`가 `Path`와 모든 push를 가짐, `ComingSoon*`이 `Sources/` 바로 아래에 있음
 
 ### 네이밍
 - 타입: `UpperCamelCase`. Feature는 `XxxFeature` / `XxxView`, Client는 `XxxClient`, DAO는 `XxxDAO`, 레코드는 `XxxRecord`
@@ -268,30 +267,36 @@ case .saveButtonTapped:
 ## 8. 내비게이션 규칙
 
 ### 구조
-탭은 **[홈] [통계] [설정]** 이다. 이동은 App 모듈에서만 조립한다 — Feature끼리 import할 수 없어서 여러 기능 화면을 쌓는 코드는 App에만 둘 수 있다.
+탭은 **[홈] [통계] [예산] [설정]** 이다. 이동은 App 모듈에서만 조립한다 — Feature끼리 import할 수 없어서 여러 기능 화면을 쌓는 코드는 App에만 둘 수 있다.
 
 ```
 AppFeature (Root/)            탭 선택 + 탭과 무관한 전역 일 (시간 동기화, 온보딩, 토스트, 예산 알림)
- ├── HomeTabCoordinator       루트 Home       → 거래 목록·입력, 예산 현황·설정 push
- ├── StatisticsTabCoordinator 루트 Statistics
+ ├── HomeTabCoordinator       루트 Home         → 거래 목록·입력, 고정 지출 push
+ ├── StatisticsTabCoordinator 루트 Statistics   → 거래 입력 push
+ ├── BudgetTabCoordinator     루트 BudgetStatus → 예산 설정, 거래 입력 push
  └── SettingsTabCoordinator   루트 Settings
-        └── path: StackState<AppPath.State>   세 탭이 같은 AppPath를 쓴다 (Navigation/)
+        └── stack: AppPathStack.State          네 탭이 같은 AppPathStack을 쓴다 (Navigation/)
+              └── path: StackState<AppPath.State>
 ```
 
 | 이동 | 맡는 곳 | 방식 |
 |------|--------|------|
 | 같은 탭 안 push / pop | `<Tab>TabCoordinator` | `StackState<AppPath.State>` |
 | 화면 위 시트·알림 | 그 화면의 Feature | `@Presents var destination` / `alert` |
-| 탭 전환 | `AppFeature` | 코디네이터의 `.delegate(.switchTab(...))` 처리 |
+| 탭 전환 · 첫 화면 복귀 | `AppFeature` | `.tabTapped(tab)` — 다른 탭이면 전환, 선택된 탭이면 그 탭 `stack.path`를 비운다. 코디네이터가 알릴 일은 `.delegate(TabEvent)`로 올린다 |
 | 탭과 무관한 표시 (토스트, 예산 알림) | `AppFeature` | TabView 바깥에 둔다 — 어느 탭에서든 보인다 |
 
 ### 규칙
-- push: 코디네이터의 `StackState<AppPath.State>` + `@Reducer enum AppPath` (App/Sources/Navigation/AppPath.swift). 탭마다 `Path`를 따로 만들지 않는다 — 같은 화면을 여러 탭에서 push하므로
+- push: 코디네이터는 `stack: AppPathStack.State`를 갖고, 그 안의 `StackState<AppPath.State>` + `@Reducer enum AppPath`(App/Sources/Navigation/AppPath.swift)로 쌓는다. 탭마다 `Path`를 따로 만들지 않는다 — 같은 화면을 여러 탭에서 push하므로
+- `AppPathStack`은 push된 화면의 delegate를 `AppPath+<기능>.swift` 규칙으로 처리한다 (저장 후 pop, 목록에서 입력 push 등). 탭에 따라 다른 일(예: 홈은 저장한 날짜 선택)은 `AppPathStack.Delegate`를 받아 코디네이터가 한다
+- 탭과 무관한 결과(토스트, 예산 알림)는 `TabEvent`로 `AppFeature`에 알린다
+- push 화면 연결은 `AppPathView` / `AppPathNavigationStack` 한 곳에 둔다. 코디네이터 View는 루트 화면만 넘긴다
 - 모달(sheet, fullScreenCover, alert, confirmationDialog): `@Presents var destination` + `@Reducer enum Destination`. 같은 Feature 모듈의 하위 화면만 모달로 띄운다
 - 자식은 직접 이동하지 않고 `.delegate(...)`를 보낸다 → 코디네이터가 `path.append` / `pop`, 부모 Feature가 `destination` 설정·해제
 - **코디네이터는 이동만 한다** — 화면을 그리지 않고(`<Tab>TabCoordinatorView`는 `NavigationStack`과 화면 연결만), Client를 호출하지 않는다. 데이터가 필요한 일은 Feature에 둔다
 - 기능별 이동 규칙(그 기능의 delegate → push/pop)은 `Navigation/AppPath+<기능>.swift`에 한 번만 정의하고, 여러 코디네이터가 함께 쓴다 (예: 거래 저장 → 입력 화면 pop + 토스트)
-- 코디네이터끼리는 서로 모른다. 탭을 넘는 이동은 코디네이터가 `AppFeature`에 delegate로 알린다 (예: 홈의 통계 바로가기 → 통계 탭 전환. 홈 스택에 통계를 push하지 않는다)
+- 코디네이터끼리는 서로 모른다. 탭을 넘는 일은 코디네이터가 `AppFeature`에 delegate로 알린다. 다른 탭의 화면을 내 스택에 push하지 않는다
+- 저장하면 들어온 화면으로 돌아간다 — 입력 화면을 pop하고, 루트로 돌아왔으면 `.returnedToRoot`를 보낸다
 - 탭 루트 화면의 State는 `AppFeature`가 처음에 한 번 만들고 탭을 오가도 유지한다. 다시 보일 때 갱신은 `onAppear`로 한다
 - `NavigationLink(destination:)` 금지 — `NavigationStack(path: $store.scope(state: \.path, action: \.path))` 사용
 - `AppPath.State`, `Destination.State`에 `Equatable`을 extension으로 선언한다
@@ -322,7 +327,7 @@ AppFeature (Root/)            탭 선택 + 탭과 무관한 전역 일 (시간 �
 - DB 제약(CHECK, 외래 키)이 잘못된 값을 거부하는지도 테스트한다
 - **Domain**: 순수 함수 단위 테스트. `Calendar`/`TimeZone`을 고정한다 (`Asia/Seoul`)
 - **DesignSystem**: 에셋(색상·폰트) 등록 여부를 테스트한다
-- **App**: 코디네이터마다 push/pop 조립을, `AppFeature`는 탭 전환과 전역 일(토스트, 예산 알림)을 테스트한다 (`HomeTabCoordinatorTests`, `AppFeatureTests`)
+- **App**: 코디네이터마다 push/pop 조립을, `AppFeature`는 탭 전환과 전역 일(토스트, 예산 알림)을 테스트한다 (`HomeTabCoordinatorTests`·`BudgetTabCoordinatorTests`·`StatisticsTabCoordinatorTests`, 공용 이동 규칙은 `AppPathStackTests`, `AppFeatureTests`)
 - 테스트 파일은 대상 파일과 1:1로 둔다 (§2 네이밍). 여러 테스트 파일이 쓰는 도우미는 `Tests/Support/`에 둔다
 - `.skip`, 비어 있는 테스트, 주석 처리된 검증을 남기지 않는다
 

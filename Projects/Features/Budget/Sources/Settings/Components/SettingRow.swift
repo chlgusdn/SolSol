@@ -26,7 +26,7 @@ struct SettingRow: View {
                     .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
                 SDIcon.chevronRight.image
                     .font(.system(size: SDSize.iconS - SDSpacing.xs, weight: .semibold))
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.inactive.swiftUIColor)
             }
             .padding(.vertical, SDSpacing.m)
             .contentShape(Rectangle())

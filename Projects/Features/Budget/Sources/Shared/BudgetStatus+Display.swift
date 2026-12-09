@@ -21,6 +21,15 @@ extension BudgetStatus {
         }
     }
 
+    /// 글자는 대비 4.5:1을 맞춘 진한 색을 쓴다 — 경고 노랑·브랜드 초록은 글자로 쓰기엔 옅다
+    var textColor: Color {
+        switch self {
+        case .safe: DesignSystemAsset.primaryStrong.swiftUIColor
+        case .warning: DesignSystemAsset.warningText.swiftUIColor
+        case .danger, .exceeded: DesignSystemAsset.danger.swiftUIColor
+        }
+    }
+
     var icon: SDIcon {
         switch self {
         case .safe: .budget

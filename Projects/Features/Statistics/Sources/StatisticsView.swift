@@ -27,7 +27,7 @@ public struct StatisticsView: View {
                     if let message = store.errorMessage {
                         Text(message)
                             .font(.sd.footnote)
-                            .foregroundStyle(DesignSystemAsset.expense.swiftUIColor)
+                            .foregroundStyle(DesignSystemAsset.caution.swiftUIColor)
                     }
 
                     if store.isEmpty {
@@ -35,7 +35,9 @@ public struct StatisticsView: View {
                             SDEmptyState(
                                 icon: .barChart,
                                 title: "아직 보여드릴 통계가 없어요",
-                                message: "수입과 지출을 기록하면\n여기에서 소비 패턴을 알려드려요"
+                                message: "지출이나 수입을 기록하면\n차트가 채워져요",
+                                actionTitle: "지출 기록하기",
+                                action: { store.send(.addTransactionButtonTapped) }
                             )
                             .padding(.top, SDSpacing.huge)
                         }

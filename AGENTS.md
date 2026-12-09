@@ -44,8 +44,8 @@ SolSol/
 ├── App/Sources/
 │   ├── SolSolApp.swift               # @main
 │   ├── Root/                         # AppFeature(탭 선택 + 전역 일), AppView(TabView)
-│   ├── Coordinators/                 # <Tab>TabCoordinator — 탭별 push 조립 (홈·통계·설정)
-│   ├── Navigation/                   # AppPath(공유 push 대상), AppPath+<기능>(기능별 이동 규칙)
+│   ├── Coordinators/                 # <Tab>TabCoordinator — 탭별 push 조립 (홈·통계·예산·설정)
+│   ├── Navigation/                   # AppPath(공유 push 대상), AppPathStack(탭 공용 스택), AppPath+<기능>(기능별 이동 규칙)
 │   └── Placeholder/                  # ComingSoon 등 임시 화면
 └── Projects/
     ├── Features/<기능>/              # 기능 단위 모듈 (Home, Budget, Statistics, …) — 나누는 기준은 RULE.md §1
@@ -66,9 +66,10 @@ SolSol/
 SolSolApp (@main) ── prepareDependencies { $0.bootstrapLive(database:) }
  └── AppView ⇄ Store<AppFeature>        ← 탭 선택, 시간 동기화, 온보딩
       ├── TabView
-      │    ├── [홈]  HomeTabCoordinator         루트 Home       + path: StackState<AppPath.State>
-      │    ├── [통계] StatisticsTabCoordinator  루트 Statistics + path
-      │    └── [설정] SettingsTabCoordinator    루트 Settings   + path
+      │    ├── [홈]  HomeTabCoordinator         루트 Home         + stack: AppPathStack (path: StackState<AppPath.State>)
+      │    ├── [통계] StatisticsTabCoordinator  루트 Statistics   + stack
+      │    ├── [예산] BudgetTabCoordinator      루트 BudgetStatus + stack
+      │    └── [설정] SettingsTabCoordinator    루트 Settings     + stack
       └── toast · 예산 알림                ← TabView 바깥 — 탭이 바뀌어도 보인다
 
 View ─send(Action)─▶ Reducer ─(State 변경)─▶ View
@@ -76,8 +77,6 @@ View ─send(Action)─▶ Reducer ─(State 변경)─▶ View
 
 Reducer → Client(Clients) ← liveValue(Data) → DAO → SQLiteData → SQLite
 ```
-
-> 탭·코디네이터는 확정된 목표 구조다. 아직 구현 전이며, 지금 코드와 다른 부분은 RULE.md §2 "아직 규칙을 따르지 않는 기존 코드"에 있다.
 
 의존성 방향 (위반 금지 — 상세는 RULE.md §1):
 

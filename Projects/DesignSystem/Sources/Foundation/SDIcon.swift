@@ -18,6 +18,7 @@ public enum SDIcon: String, CaseIterable, Sendable {
     case info = "info.circle"
     case alert = "exclamationmark.triangle"
     case budget = "shield.lefthalf.filled"
+    case savings = "banknote"
     case `repeat` = "arrow.clockwise"
     case receipt = "list.bullet.rectangle"
     case deleteBackward = "delete.backward"

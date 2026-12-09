@@ -9,7 +9,7 @@ struct LastResultCard: View {
 
     private var percent: Int { result.differencePercent }
     private var color: Color {
-        percent > 0 ? DesignSystemAsset.danger.swiftUIColor : DesignSystemAsset.primary.swiftUIColor
+        percent > 0 ? DesignSystemAsset.danger.swiftUIColor : DesignSystemAsset.primaryStrong.swiftUIColor
     }
 
     var body: some View {
@@ -27,7 +27,7 @@ struct LastResultCard: View {
                     .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
                 Text("\(result.startDate.dotDateFormatted) ~ \(result.dueDate.dotDateFormatted)")
                     .font(.sd.caption)
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
             }
             Spacer(minLength: 0)
         }

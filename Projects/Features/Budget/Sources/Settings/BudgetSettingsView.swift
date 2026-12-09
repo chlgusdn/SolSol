@@ -58,14 +58,14 @@ public struct BudgetSettingsView: View {
                     VStack(alignment: .leading, spacing: SDSpacing.s) {
                         Text("예산을 불러오지 못했어요. \(loadError)")
                             .font(.sd.footnote)
-                            .foregroundStyle(DesignSystemAsset.expense.swiftUIColor)
+                            .foregroundStyle(DesignSystemAsset.caution.swiftUIColor)
                         Button("다시 불러오기") { store.send(.retryLoadButtonTapped) }
                             .buttonStyle(.sdPrimarySmall)
                     }
                 } else if let message = store.validationMessage ?? store.errorMessage {
                     Text(message)
                         .font(.sd.footnote)
-                        .foregroundStyle(DesignSystemAsset.expense.swiftUIColor)
+                        .foregroundStyle(DesignSystemAsset.caution.swiftUIColor)
                 }
             }
             .padding(SDSpacing.page)

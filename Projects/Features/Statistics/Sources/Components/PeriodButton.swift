@@ -23,7 +23,7 @@ struct PeriodButton: View {
                 Spacer()
                 SDIcon.chevronRight.image
                     .font(.system(size: SDSize.iconS - SDSpacing.xs, weight: .semibold))
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.inactive.swiftUIColor)
             }
             .padding(.horizontal, SDSpacing.l)
             .frame(minHeight: SDSize.touchTarget + SDSpacing.xs)

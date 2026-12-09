@@ -46,7 +46,7 @@ extension SDProgressRing where Center == EmptyView {
     HStack(spacing: SDSpacing.xl) {
         SDProgressRing(progress: 0.7) {
             VStack(spacing: SDSpacing.xxs) {
-                Text("만기까지").font(.sd.caption).foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                Text("만기까지").font(.sd.caption).foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
                 Text("67일").font(.sd.displayHeadline)
             }
         }

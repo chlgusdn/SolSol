@@ -254,4 +254,34 @@ struct HomeFeatureTests {
             await store.receive(\.delegate.open, shortcut)
         }
     }
+
+    @Test func transactionSaved_inShownMonth_selectsThatDay() async {
+        let saved = calendar.date(byAdding: .hour, value: 3, to: today)!
+        var state = HomeFeature.State(today: now)
+        state.selectedDay = month.start
+        let store = TestStore(initialState: state) { HomeFeature() }
+
+        await store.send(.transactionSaved(on: saved)) {
+            $0.selectedDay = self.today
+        }
+    }
+
+    @Test func transactionSaved_inAnotherMonth_movesToThatMonthAndSelectsDay() async {
+        let previous = month.shiftedMonth(by: -1)
+        let saved = calendar.date(byAdding: .day, value: 9, to: previous.start)!
+        var state = HomeFeature.State(today: now)
+        state.transactions = [transaction(0, .expense, 12_000)]
+        let store = TestStore(initialState: state) {
+            HomeFeature()
+        } withDependencies: {
+            $0.transactionClient.observe = { _ in .finished() }
+        }
+
+        await store.send(.transactionSaved(on: saved)) {
+            $0.month = previous
+            $0.selectedDay = self.calendar.startOfDay(for: saved)
+            $0.transactions = []
+            $0.isLoading = true
+        }
+    }
 }

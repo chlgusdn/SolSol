@@ -25,7 +25,7 @@ struct FixedExpenseCheckbox: View {
                 Spacer()
                 Text("매달 반복")
                     .font(.sd.caption)
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
             }
             .padding(.horizontal, SDSpacing.l)
             .frame(minHeight: SDSize.touchTarget + SDSpacing.xs)

@@ -54,18 +54,14 @@ public struct HomeView: View {
                     }
                     .buttonStyle(.sdSecondary)
 
-                    HStack(spacing: SDSpacing.cardGap) {
-                        ShortcutCard(icon: .money, title: "0원의 기적", subtitle: "무소비 데이 · 텅장방지") { open(.budget) }
-                        ShortcutCard(icon: .trendingUp, title: "통계", subtitle: "이번달은 얼마 썼을까요?") { open(.statistics) }
-                        ShortcutCard(icon: .repeat, title: "고정 지출", subtitle: "매달 빠져나가는 돈") { open(.fixedExpense) }
-                    }
+                    FixedExpenseRow { open(.fixedExpense) }
 
                     InsightBanner(insight: insight)
 
                     if let message = store.errorMessage {
                         Text(message)
                             .font(.sd.footnote)
-                            .foregroundStyle(DesignSystemAsset.expense.swiftUIColor)
+                            .foregroundStyle(DesignSystemAsset.caution.swiftUIColor)
                     }
 
                     DayTransactionsCard(

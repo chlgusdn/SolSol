@@ -12,7 +12,7 @@ struct ExpiredResult: View {
     private var percent: Int { budget.differencePercent(spent: spent) }
     private var isExceeded: Bool { percent > 0 }
     private var color: Color {
-        isExceeded ? DesignSystemAsset.danger.swiftUIColor : DesignSystemAsset.primary.swiftUIColor
+        isExceeded ? DesignSystemAsset.danger.swiftUIColor : DesignSystemAsset.primaryStrong.swiftUIColor
     }
 
     private var difference: String {
@@ -41,7 +41,7 @@ struct ExpiredResult: View {
                     .accessibilityAddTraits(.isHeader)
                 Text("\(budget.startDate.dotDateFormatted) ~ \(budget.dueDate.dotDateFormatted)")
                     .font(.sd.footnote)
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
             }
 
             VStack(alignment: .leading, spacing: SDSpacing.m) {

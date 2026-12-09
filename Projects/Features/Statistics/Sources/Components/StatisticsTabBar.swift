@@ -16,7 +16,7 @@ struct StatisticsTabBar: View {
                         tab.icon.image.font(.system(size: SDSize.iconS, weight: .semibold))
                         Text(tab.title).font(.sd.callout)
                     }
-                    .foregroundStyle(isSelected ? DesignSystemAsset.primary.swiftUIColor : DesignSystemAsset.textSecondary.swiftUIColor)
+                    .foregroundStyle(isSelected ? DesignSystemAsset.primaryStrong.swiftUIColor : DesignSystemAsset.textSecondary.swiftUIColor)
                     .frame(maxWidth: .infinity, minHeight: SDSize.touchTarget)
                     .background(
                         RoundedRectangle(cornerRadius: SDRadius.m)

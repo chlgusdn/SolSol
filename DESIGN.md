@@ -8,6 +8,7 @@
 ## 1. 원칙
 - **숫자가 주인공** — 금액·날짜 숫자는 Moneygraphy-Pixel로 크게. 장식보다 숫자의 가독성이 먼저다
 - **그레이스케일 + 포인트 컬러** — 평상시 UI는 무채색 바탕에 텍스트·아이콘·작은 태그에만 색을 쓴다. 헤더·넓은 면을 브랜드 컬러로 채우지 않는다
+- **글자는 배경 대비 4.5:1 이상** — 초록 글자는 `primaryStrong`, 경고 글자는 `warningText`. 옅은 `primary`·`warning`·카테고리 색은 면·아이콘에만
 - **빨강은 주의·위험·삭제에만 쓴다** — 지출 금액·아이콘은 검정(`expense` = `textPrimary`)이다. 톤다운 레드(`caution`)는 입력 오류·글자수 초과·삭제·사용률 경고에, 고채도 레드(`danger`)는 텅장방지 **위험·초과 단계에만** 쓴다
 - **수입 그린 / 지출 검정 + 부호** — 색만으로 의미를 전달하지 않고 `+` / `-`를 함께 쓴다
 - **토큰만 쓴다** — 색상·폰트·간격·라운드·그림자·모션에 매직 넘버를 쓰지 않는다
@@ -46,13 +47,14 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 ### 브랜드 · 의미
 | 이름 | 값 | 용도 |
 |------|----|------|
-| `primary` | `#13AD5C` | BI 그린 — 오늘 날짜, 선택 상태, 링크, 텍스트 버튼 |
-| `cta` | `#14AE5C` 71% | CTA 버튼 배경 |
-| `income` | `#13AD5C` | 수입 금액·아이콘 |
+| `primary` | `#13AD5C` | 브랜드 초록 — 면·아이콘·선택 표시(오늘 날짜 원, 진행 바, 아이콘 틴트). **글자와 흰 글자 버튼 배경에는 쓰지 않는다** (흰 글자 대비 2.9:1) |
+| `primaryStrong` | `#0C8645` | 진한 초록 — 초록 글자, 텍스트 버튼, CTA 버튼 배경, 선택된 탭, 예산 아낌 결과. 흰 배경·흰 글자 모두 대비 4.5:1 이상 |
+| `income` | `#0C8645` | 수입 금액·아이콘 (글자이므로 `primaryStrong`과 같은 값) |
 | `expense` | `#000000` | 지출 금액·지출 아이콘·입력 화면 지출 토글·"+ 지출 추가" 아이콘. 값은 `textPrimary`와 같다 (`-` 부호로 수입과 구분) |
 | `caution` | `#E5484D` | 주의·파괴 — 입력 검증·불러오기 오류 문구, 글자수 초과 카운터, 스와이프 삭제, 예산 사용률 80% 초과 바, 파괴적 버튼. **넓은 면 채우기 금지** |
 | `danger` | `#DC1010` | 텅장방지 **위험·초과 단계 전용** (다이얼·배너·만기 초과 결과) |
-| `warning` | `#EBA326` | 텅장방지 경고 단계 |
+| `warning` | `#EBA326` | 텅장방지 경고 단계의 면·아이콘·마커. 글자에 쓰지 않는다 |
+| `warningText` | `#9A5B00` | 경고 단계 글자 (흰 배경 5.4:1, 연노랑 배너 5.1:1) |
 
 ### 표면 · 텍스트
 | 이름 | 값 | 용도 |
@@ -61,10 +63,11 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 | `surface` | `#FFFFFF` | 카드, 시트, 셀 |
 | `surfaceDark` | `#1C1C1E` | 입력·통계 헤더 (무채색 원칙) |
 | `textPrimary` | `#000000` | 본문, 제목 |
-| `textSecondary` | `#4A5660` | 보조 설명, 라벨 |
-| `textTertiary` | `#B5BEC6` | 플레이스홀더, 비활성, 아이콘 보조 |
+| `textSecondary` | `#596068` | 보조 설명, 라벨, 설정 섹션 제목, 미분류 칩 글자 |
+| `textTertiary` | `#B5BEC6` | 플레이스홀더, 장식 보조 (정보를 담는 글자에는 쓰지 않는다 — 대비 1.9:1) |
+| `inactive` | `#767E87` | **꺼진 탭과 아이콘에만** — 선택하지 않은 탭, 행 끝 `›` (흰 배경 4.1:1, UI 요소 3:1 충족) |
 | `border` | `#F4F4F4` | 카드·칩 테두리, 구분선 |
-| `onPrimary` | `#FFFFFF` | `cta` · `surfaceDark` 위 텍스트 |
+| `onPrimary` | `#FFFFFF` | `primaryStrong` · `surfaceDark` 위 텍스트 |
 
 ### 차트 · 캘린더
 | 이름 | 값 | 용도 |
@@ -166,7 +169,7 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 
 | 기획서 | SwiftUI | 사용처 |
 |--------|---------|--------|
-| `selectionChanged` | `.selection` | 날짜 선택, 탭 전환, 슬라이드, 차트 마커 인덱스 변경 |
+| `selectionChanged` | `.selection` | 날짜 선택, 슬라이드, 차트 마커 인덱스 변경. **탭 전환에는 햅틱을 내지 않는다** (HIG: 탐색 햅틱 자제) |
 | `impactOccurred(.light)` | `.impact(weight: .light)` | 키패드, 월 이동, 모듈 카드 |
 | `impactOccurred(.medium)` | `.impact(weight: .medium)` | 온보딩 시작 CTA |
 | `notificationOccurred(.success)` | `.success` | 저장 완료 |
@@ -207,7 +210,7 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 
 | 이름 | 사용법 | 규격 |
 |------|--------|------|
-| `SDButtonStyle` | `.buttonStyle(.sdPrimary)` / `.sdPrimaryCompact` / `.sdPrimarySmall` / `.sdSecondary` / `.sdText` | primary: `cta` 배경 + `onPrimary` 글자, 전체 너비, 높이 54, `SDRadius.s`, `.sd.headline`. compact: 내용 너비, 높이 44. small: 카드·배너 안 버튼, `.sd.callout`, 보이는 높이 약 32 + 터치 영역 44. secondary: `surface` + `border` 테두리. text: 배경 없음, `primary` 글자. 비활성 `SDOpacity.disabled` |
+| `SDButtonStyle` | `.buttonStyle(.sdPrimary)` / `.sdPrimaryCompact` / `.sdPrimarySmall` / `.sdSecondary` / `.sdText` | primary: `primaryStrong` 배경 + `onPrimary` 글자, 전체 너비, 높이 54, `SDRadius.s`, `.sd.headline`. compact: 내용 너비, 높이 44. small: 카드·배너 안 버튼, `.sd.callout`, 보이는 높이 약 32 + 터치 영역 44. secondary: `surface` + `border` 테두리. text: 배경 없음, `primaryStrong` 글자. 비활성 `SDOpacity.disabled` |
 | `SDAmountText` | `SDAmountText(12_000, style: .signed, font: .sd.displayBody)` | `.plain` / `.signed`(부호 + 수입 `income`·지출 `expense`(검정) 색) / `.income` / `.expense`. Pixel 폰트, 숫자 전환 애니메이션 |
 | `SDTopBar` | `SDTopBar(title:, style: .light/.dark, onBack:, trailing:)` | 뒤로가기 44 영역 + 가운데 제목 + 우측 액션. `.dark`는 `surfaceDark` 배경 |
 | `SDCategoryChip` | `SDCategoryChip("식비", color: .red, isSelected:)` | 색 점 + 라벨, `SDRadius.pill`, 선택 시 색 테두리 + tint 배경 |
@@ -239,7 +242,7 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 - **예산 설정**: "내가 설정한 예산" + (새 예산이면) **직전 예산 결과 카드**("지난번엔 예산보다 20% 더 썼어요 😞"(`danger` 톤) 또는 "15% 아꼈어요 👏" + 작게 "1,000,000원 중 1,200,000원 · 이번엔 꼭 지켜 보아요") + 행 5개(예산 금액·시작일·만기일·위험 알림 금액·경고 알림 금액) → 알림 구간 미리보기 → 하단 "저장하기". 금액은 키패드 시트, 날짜는 캘린더 시트("이 날짜로 설정해요"). 새 예산은 오늘 ~ 이번 달 말일로 시작. 만기 지난 예산은 새 예산을 저장할 때 결과로 기록한다. 예산 금액을 바꾸면 손대지 않은 경고·위험 금액은 70·90%로 다시 맞춘다. 제약(0 < 경고 < 위험 ≤ 예산, 시작일 ≤ 만기일)을 어기면 문구를 보이고 저장을 막는다. 저장 → "예산을 저장했어요" → 0.65초 후 들어온 화면으로 돌아간다(예산 탭이면 텅장방지, 지출 리스트에서 왔으면 그 리스트)
 - **예산 결과 표시**: 끝난·초과한 예산은 금액보다 **예산 대비 비율**을 먼저 보여준다(예산 크기와 상관없이 비교되도록). (쓴 돈 − 예산) ÷ 예산을 반올림하되 조금이라도 넘거나 남았으면 0%로 표시하지 않는다. 금액은 보조로 작게
 - **텅장방지 알림**: 지출을 저장해 경고·위험·초과선을 **새로 넘으면** 저장 토스트 대신 알림 토스트("경고 금액을 넘었어요. 지출에 주의해요" 등) + `.sdHapticPattern`. 이미 알린 단계는 예산마다 기록해 다시 알리지 않고, 예산을 다시 저장하면 초기화한다
-- **내비게이션**: 4탭 `TabView` — **홈**(`.calendar`) / **통계**(`.barChart`) / **예산**(`.budget`) / **설정**(`.settings`). 선택 탭 `primary`, 나머지 `textTertiary`, 탭 전환 시 `.selection` 햅틱. 탭마다 자체 내비게이션 스택을 갖고 탭을 오가도 유지한다. 탭 루트에는 뒤로가기가 없고, 하위 화면(지출 리스트, 거래 입력·수정, 예산 설정, 고정 지출)만 push + 좌상단 뒤로가기. 탭바 중앙 `+` 버튼은 두지 않는다. 키패드가 있는 입력 화면은 탭바를 숨긴다
+- **내비게이션**: 4탭 `TabView` — **홈**(`.calendar`) / **통계**(`.barChart`) / **예산**(`.savings`) / **설정**(`.settings`). 선택 탭 `primaryStrong`, 나머지 `inactive`, 탭 전환 햅틱 없음. 탭마다 자체 내비게이션 스택을 갖고 탭을 오가도 유지한다. 탭 루트에는 뒤로가기가 없고, 하위 화면(지출 리스트, 거래 입력·수정, 예산 설정, 고정 지출)만 push + 좌상단 뒤로가기. 탭바 중앙 `+` 버튼은 두지 않는다. 키패드가 있는 입력 화면은 탭바를 숨긴다
 - **입력 화면**: push. `surfaceDark` 헤더(← / 수익·지출 토글 / ✓ 저장, 금액 0이면 비활성) + Pixel 금액 + 지출 카테고리 칩(+ 카테고리 추가 시트) + 제목·메모·날짜 카드 + 고정 지출 체크 + `SDKeypad`. 토글은 포인트 색만 바꾸고 헤더 배경은 그대로. 날짜는 홈에서 고른 날(리스트에서는 오늘)로 시작하고 날짜 행으로 바꾼다. 수정도 같은 화면(삭제는 리스트 스와이프만). 상한 초과 시 흔들림 + 토스트 + `.error` 햅틱
 - **저장 흐름**: 저장 → 토스트("지출을 저장했어요" / 수정은 "지출을 수정했어요") → 0.65초 후 이동. 새 거래는 **들어온 화면으로 복귀** — 홈이면 홈(저장한 날을 선택), 지출 리스트면 리스트, 예산 탭이면 텅장방지. 수정은 이전 화면으로. 토스트는 탭·화면이 바뀌어도 보이도록 App이 TabView 바깥에 띄운다
 - **CTA**: 화면 하단, 좌우 `SDSpacing.page`. 홈·텅장방지 "지출 추가"는 `.sdSecondary` + `expense`(검정) `+` 아이콘
@@ -273,3 +276,5 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 | "0원의 기적" 카드 이름과 연결 화면(텅장방지) | **결정** — 카드를 없애고 [예산] 탭으로 승격. 탭 이름 "예산" / 화면 제목 "텅장 방지"로 통일 |
 | 지출 색 (빨강이 너무 부정적) | **결정** — 지출 금액·아이콘은 검정(`expense`), 빨강은 주의·위험·삭제(`caution`·`danger`)에만. 통계 차트 지출 계열(`chartExpense`)은 예외로 코랄 유지 |
 | 홈 허브 → 탭 구조 | **결정** — 4탭(홈/통계/예산/설정). 저장 후에는 들어온 화면으로 돌아간다 |
+| 초록 글자 대비 (흰 글자 2.9:1) | **결정 (22.14)** — 브랜드 초록 `primary`는 면·아이콘에 유지, 글자·버튼은 진한 초록 `primaryStrong`(#0C8645). 보조 글자 `textSecondary` #596068, 꺼진 탭·아이콘 `inactive` #767E87, 경고 글자 `warningText` #9A5B00 |
+| 탭 전환 햅틱 | **결정** — 쓰지 않는다 |

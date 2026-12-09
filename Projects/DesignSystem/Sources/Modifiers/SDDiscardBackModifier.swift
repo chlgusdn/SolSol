@@ -4,6 +4,7 @@ import SwiftUI
 /// 버튼은 `onBack`만 부르고, "작성 중인 내용을 버릴까요?" 확인은 화면의 Feature가 띄운다
 struct SDDiscardBackModifier: ViewModifier {
     let hasChanges: Bool
+    let tint: Color?
     let onBack: () -> Void
 
     func body(content: Content) -> some View {
@@ -16,6 +17,7 @@ struct SDDiscardBackModifier: ViewModifier {
                         Button(action: onBack) {
                             SDIcon.back.image
                                 .font(.system(size: SDSize.iconS + SDSpacing.xxs, weight: .semibold))
+                                .foregroundStyle(tint ?? DesignSystemAsset.primaryStrong.swiftUIColor)
                         }
                         .accessibilityLabel("뒤로")
                     }
@@ -26,8 +28,8 @@ struct SDDiscardBackModifier: ViewModifier {
 
 public extension View {
     /// 바뀐 게 있으면 뒤로가기를 `onBack`으로 돌린다
-    func sdDiscardableBack(hasChanges: Bool, onBack: @escaping () -> Void) -> some View {
-        modifier(SDDiscardBackModifier(hasChanges: hasChanges, onBack: onBack))
+    func sdDiscardableBack(hasChanges: Bool, tint: Color? = nil, onBack: @escaping () -> Void) -> some View {
+        modifier(SDDiscardBackModifier(hasChanges: hasChanges, tint: tint, onBack: onBack))
     }
 }
 

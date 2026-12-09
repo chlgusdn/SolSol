@@ -12,7 +12,7 @@ struct InputFieldsCard: View {
     let date: Date
     let isCalendarExpanded: Bool
     let onDateTap: () -> Void
-    let onDateSelect: (Date) -> Void
+    let onDateSelect: @MainActor (Date) -> Void
     var focusedField: FocusState<Field?>.Binding
 
     var body: some View {
@@ -56,7 +56,7 @@ struct InputFieldsCard: View {
             if isCalendarExpanded {
                 DatePicker(
                     "날짜",
-                    selection: Binding(get: { date }, set: onDateSelect),
+                    selection: Binding(get: { date }, set: { onDateSelect($0) }),
                     displayedComponents: .date
                 )
                 .datePickerStyle(.graphical)

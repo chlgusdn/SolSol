@@ -32,7 +32,7 @@ public struct SDKeypad: View {
             }
         }
         .padding(SDSpacing.s)
-        .background(DesignSystemAsset.surface.swiftUIColor)
+        .background(DesignSystemAsset.surface.swiftUIColor.ignoresSafeArea(edges: .bottom))
     }
 
     @ViewBuilder

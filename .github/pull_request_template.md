@@ -61,17 +61,23 @@
 
 <!-- MUST 항목은 모두 체크해야 합니다. SHOULD 항목을 지키지 못했다면 이유를 옆에 적어 주세요. -->
 
-- [ ] **GIT-01** git flow 브랜치 규칙을 따름 (`feature/*`·`bugfix/*`는 `develop`에서 분기해 `develop`으로)
-- [ ] **GIT-02** 브랜치에 맞는 병합 방식을 씀 (`feature/*`·`bugfix/*` → `develop`은 Rebase and merge, `develop`·`release/*`·`hotfix/*` → `main`은 merge commit)
+- [ ] **GIT-01** git flow 브랜치 규칙을 따름 (`feature/*`는 `develop`에서 분기해 `develop`으로, `release/*`는 `develop`에서, `hotfix/*`는 `main`에서 분기)
+- [ ] **GIT-02** 브랜치에 맞는 병합 방식을 씀 (`feature/*` → `develop`은 Rebase and merge, `release/*`·`hotfix/*` → `main`과 `develop` 역반영은 merge commit)
 - [ ] **GIT-03** (SHOULD) 커밋을 기능(논리적 변경) 단위로 나눔
 - [ ] **GIT-04** 커밋과 PR 본문에 Co-Authored-By 줄이나 도구 생성 문구가 없음
 - [ ] **GIT-05** 이 PR은 기능 하나만 다룸
-- [ ] **PR-02** CI가 통과했고 미해결 리뷰 코멘트가 없음
+- **PR-02**
+  - [ ] CI 통과 (CI가 없는 레포는 로컬 빌드·테스트 명령과 결과를 3번에 기재)
+  - [ ] 최신 커밋 기준 QA 머지 가능 판정
 - **TST-01** 버그 수정 PR에는 재현 절차와 회귀 테스트를 포함함 (넣기 어려우면 5번에 이유를 적음)
   - [ ] 지킴
   - [ ] 해당 없음 (버그 수정 PR 아님)
 - **TST-02** 권한·개인정보·데이터 마이그레이션을 바꾸면 실패·경계 사례까지 검증하고 6번에 결과를 적음
   - [ ] 지킴
   - [ ] 해당 없음 (권한·개인정보·마이그레이션 변경 없음)
-- [ ] **STY-01** (SHOULD) `} else {`를 같은 줄에 씀
-- [ ] **STY-02** (SHOULD) 의미 있는 주석만 남김 (코드를 그대로 다시 말하는 주석 없음)
+- **STY-01** (SHOULD) `} else {`를 같은 줄에 씀
+  - [ ] 지킴
+  - [ ] 해당 없음 (코드 변경 없음)
+- **STY-02** (SHOULD) 의미 있는 주석만 남김 (코드를 그대로 다시 말하는 주석 없음)
+  - [ ] 지킴
+  - [ ] 해당 없음 (코드 변경 없음)

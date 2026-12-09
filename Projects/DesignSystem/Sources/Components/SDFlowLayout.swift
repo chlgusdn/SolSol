@@ -56,7 +56,7 @@ public struct SDFlowLayout: Layout {
 #Preview {
     SDFlowLayout {
         ForEach(["식비", "카페", "교통", "쇼핑", "레저", "구독", "반려동물"], id: \.self) { name in
-            SDCategoryChip(name, color: .red, isSelected: name == "카페") {}
+            SDCategoryChip(name, color: .orange, isSelected: name == "카페") {}
         }
     }
     .padding(SDSpacing.page)

@@ -14,6 +14,7 @@ extension CategoryClient: @retroactive DependencyKey {
             fetchAll: dao.fetchAll,
             add: dao.add,
             update: dao.update,
+            delete: { try await dao.delete(id: $0) },
             observeAll: dao.observeAll
         )
     }

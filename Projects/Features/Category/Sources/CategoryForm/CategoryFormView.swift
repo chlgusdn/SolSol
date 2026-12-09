@@ -27,6 +27,14 @@ public struct CategoryFormView: View {
                 section("이름") { nameField }
                 section("아이콘") { iconGrid }
                 section("색상") { palette }
+
+                if store.canDelete {
+                    Button("카테고리 삭제") { store.send(.deleteButtonTapped) }
+                        .font(.sd.callout)
+                        .foregroundStyle(DesignSystemAsset.caution.swiftUIColor)
+                        .frame(maxWidth: .infinity, minHeight: SDSize.touchTarget)
+                        .disabled(store.isSaving)
+                }
             }
             .padding(SDSpacing.page)
         }
@@ -134,7 +142,7 @@ public struct CategoryFormView: View {
 
     private var palette: some View {
         HStack(spacing: SDSpacing.s) {
-            ForEach(SDCategoryColor.allCases, id: \.self) { option in
+            ForEach(SDCategoryColor.palette, id: \.self) { option in
                 let isSelected = store.colorKey == option.rawValue
                 Button {
                     isNameFocused = false

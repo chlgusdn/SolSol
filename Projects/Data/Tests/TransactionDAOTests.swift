@@ -47,7 +47,7 @@ struct TransactionDAOTests {
 
     @Test func save_unknownCategory_failsForeignKey() async throws {
         let dao = try makeDAO()
-        let unknown = TransactionCategory(id: UUID(), type: .expense, name: "없음", colorKey: "red", sortOrder: 99)
+        let unknown = TransactionCategory(id: UUID(), type: .expense, name: "없음", colorKey: "orange", sortOrder: 99)
         await #expect(throws: (any Error).self) {
             try await dao.save(expense(1_000, unknown, on: date(3, 2)))
         }

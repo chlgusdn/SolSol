@@ -18,7 +18,8 @@ struct CategoryListFeatureTests {
         }
 
         let task = await store.send(.onAppear)
-        continuation.yield(TransactionCategory.Default.all + [custom])
+        // 미분류는 관리 목록에 보이지 않는다
+        continuation.yield(TransactionCategory.Default.all + [custom, .Default.uncategorized])
         await store.receive(\.categoriesChanged) {
             $0.categories = TransactionCategory.Default.expenses + [self.custom]
         }

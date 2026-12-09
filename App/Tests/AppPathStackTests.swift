@@ -230,6 +230,20 @@ struct AppPathStackTests {
         }
     }
 
+    @Test func categoryDeleted_popsFormBackToList() async {
+        let custom = TransactionCategory(id: UUID(9), type: .expense, name: "배달", colorKey: "orange", sortOrder: 7)
+        let store = TestStore(initialState: stack(
+            .categoryList(CategoryListFeature.State()),
+            .categoryForm(CategoryFormFeature.State(mode: .edit(custom)))
+        )) {
+            AppPathStack()
+        }
+
+        await store.send(\.path[id: 1].categoryForm.delegate.deleted, custom) {
+            $0.path.pop(from: 1)
+        }
+    }
+
     @Test func categoryList_pushesAddAndEditForms_andSaveReturnsToList() async {
         let cafe = TransactionCategory.Default.cafe
         let store = TestStore(initialState: stack(.categoryList(CategoryListFeature.State()))) {

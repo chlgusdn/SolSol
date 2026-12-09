@@ -47,7 +47,7 @@ public struct SDTransactionRow: View {
 
 #Preview {
     VStack(spacing: 0) {
-        SDTransactionRow(title: "점심", subtitle: "식비", amount: -12_000, color: SDCategoryColor.red.color)
+        SDTransactionRow(title: "점심", subtitle: "식비", amount: -12_000, color: SDCategoryColor.orange.color)
         SDTransactionRow(title: "월급", subtitle: "수입", amount: 3_200_000, color: SDCategoryColor.brand.color, icon: .money)
     }
     .sdCard()

@@ -34,12 +34,20 @@ public struct SDCategoryChip: View {
                 }
                 Text(title)
                     .font(.sd.callout)
-                    .foregroundStyle(DesignSystemAsset.textPrimary.swiftUIColor)
+                    .foregroundStyle(
+                        color == .gray
+                            ? DesignSystemAsset.textSecondary.swiftUIColor
+                            : DesignSystemAsset.textPrimary.swiftUIColor
+                    )
             }
             .padding(.horizontal, SDSpacing.m)
             .padding(.vertical, SDSpacing.s)
             .background(
-                Capsule().fill(isSelected ? color.color.opacity(SDOpacity.tint) : DesignSystemAsset.surface.swiftUIColor)
+                Capsule().fill(
+                    (isSelected || color == .gray)
+                        ? color.color.opacity(SDOpacity.tint)
+                        : DesignSystemAsset.surface.swiftUIColor
+                )
             )
             .overlay(
                 Capsule().stroke(
@@ -57,8 +65,8 @@ public struct SDCategoryChip: View {
 
 #Preview {
     HStack(spacing: SDSpacing.s) {
-        SDCategoryChip("식비", color: .red, isSelected: true) {}
-        SDCategoryChip("카페", color: .amber, isSelected: false) {}
+        SDCategoryChip("식비", color: .orange, isSelected: true) {}
+        SDCategoryChip("카페", color: .brown, isSelected: false) {}
         SDCategoryChip("교통", color: .blue, isSelected: false) {}
         SDCategoryChip("배달", color: .purple, icon: .food, isSelected: true) {}
     }

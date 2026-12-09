@@ -201,7 +201,8 @@ public struct TransactionEditorFeature {
                 }
 
             case let .categoriesLoaded(categories):
-                var expenses = categories.filter { $0.type == .expense }
+                // "미분류"는 고를 수 없다 — 이미 미분류인 거래를 고칠 때만 선택된 채로 보인다
+                var expenses = categories.filter { $0.type == .expense && (!$0.isSystem || $0.id == state.categoryID) }
                 // 수정 중인 거래의 카테고리는 목록에 없더라도 유지한다
                 if state.type == .expense, !expenses.contains(where: { $0.id == state.categoryID }),
                    let current = state.expenseCategories.first(where: { $0.id == state.categoryID }) {
@@ -240,6 +241,7 @@ public struct TransactionEditorFeature {
             case let .categoryTapped(id):
                 state.focusedField = nil
                 state.categoryID = id
+                state.expenseCategories.removeAll { $0.isSystem && $0.id != id }
                 return .none
 
             case .addCategoryButtonTapped:

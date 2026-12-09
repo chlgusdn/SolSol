@@ -116,6 +116,26 @@ struct TransactionEditorFeatureTests {
         }
     }
 
+    @Test func uncategorized_isHiddenFromChips_unlessEditingSuchTransaction_thenDisappearsWhenChanged() async {
+        let delivery = TransactionCategory(id: UUID(9), type: .expense, name: "배달", colorKey: "orange", sortOrder: 7)
+        let all = TransactionCategory.Default.all + [delivery, TransactionCategory.Default.uncategorized]
+        let create = TestStore(initialState: TransactionEditorFeature.State(date: now)) { TransactionEditorFeature() }
+        await create.send(.categoriesLoaded(all)) {
+            $0.expenseCategories = TransactionCategory.Default.expenses + [delivery]
+        }
+
+        let orphan = Transaction(id: UUID(7), type: .expense, amount: 20_000, category: .Default.uncategorized, title: "치킨", date: now)
+        let edit = TestStore(initialState: TransactionEditorFeature.State(transaction: orphan)) { TransactionEditorFeature() }
+        await edit.send(.categoriesLoaded(all)) {
+            $0.expenseCategories = TransactionCategory.Default.expenses + [delivery, .Default.uncategorized]
+        }
+        #expect(edit.state.selectedCategory == .Default.uncategorized)
+        await edit.send(.categoryTapped(TransactionCategory.Default.food.id)) {
+            $0.categoryID = TransactionCategory.Default.food.id
+            $0.expenseCategories = TransactionCategory.Default.expenses + [delivery]
+        }
+    }
+
     @Test func panels_newStartsWithKeypad_editStartsClosed() {
         #expect(TransactionEditorFeature.State(date: now).panel == .keypad)
         #expect(TransactionEditorFeature.State(transaction: Transaction.previewSamples[0]).panel == nil)

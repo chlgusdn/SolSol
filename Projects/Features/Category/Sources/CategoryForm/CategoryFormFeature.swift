@@ -27,6 +27,8 @@ public struct CategoryFormFeature {
         public var iconKey: String
         /// DesignSystem `SDCategoryColor`의 rawValue
         public var colorKey: String
+        /// 추가 모드에서 처음 고른 색 — 색만 바꾸고 나가도 버리기 확인을 띄우려고 기억한다
+        public let initialColorKey: String
         /// 중복 검사용 다른 카테고리 이름 (onAppear에 불러온다)
         public var otherNames: Set<String> = []
         /// 이름 칸을 한 번이라도 고쳤는지 — 처음 연 빈 칸에는 "입력해 주세요"를 띄우지 않는다
@@ -42,10 +44,12 @@ public struct CategoryFormFeature {
                 self.name = ""
                 self.iconKey = TransactionCategory.customIconKey
                 self.colorKey = defaultColorKey
+                self.initialColorKey = defaultColorKey
             case let .edit(category):
                 self.name = category.name
                 self.iconKey = category.iconKey
                 self.colorKey = category.colorKey
+                self.initialColorKey = category.colorKey
             }
         }
 
@@ -74,7 +78,8 @@ public struct CategoryFormFeature {
 
         public var hasChanges: Bool {
             switch mode {
-            case .add: !trimmedName.isEmpty
+            case .add:
+                !trimmedName.isEmpty || iconKey != TransactionCategory.customIconKey || colorKey != initialColorKey
             case let .edit(original):
                 trimmedName != original.name || iconKey != original.iconKey || colorKey != original.colorKey
             }

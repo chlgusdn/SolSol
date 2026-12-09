@@ -16,9 +16,11 @@ struct AmountInputTests {
     }
 
     @Test func overMaxAmount_isRejected() {
-        #expect(AmountInput.apply(.digit(0), to: 100_000_000) == .updated(Transaction.maxAmount))
-        #expect(AmountInput.apply(.digit(1), to: 100_000_000) == .overLimit)
+        // PRD 3.1: 최대 10자리
+        #expect(AmountInput.apply(.digit(9), to: 999_999_999) == .updated(Transaction.maxAmount))
+        #expect(AmountInput.apply(.digit(0), to: 1_000_000_000) == .overLimit)
         #expect(AmountInput.apply(.doubleZero, to: 100_000_000) == .overLimit)
+        #expect(AmountInput.apply(.doubleZero, to: 99_999_999) == .updated(9_999_999_900))
         #expect(AmountInput.apply(.digit(0), to: Transaction.maxAmount) == .overLimit)
     }
 }

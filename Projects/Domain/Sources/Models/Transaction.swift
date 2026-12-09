@@ -34,7 +34,7 @@ public struct Transaction: Identifiable, Hashable, Sendable {
     }
 
     /// 입력 가능한 최대 금액
-    public static let maxAmount = 1_000_000_000
+    public static let maxAmount = 9_999_999_999
     /// 메모 최대 글자 수
     public static let memoLimit = 200
 

@@ -40,14 +40,14 @@ struct TransactionEditorFeatureTests {
 
     @Test func overLimit_shakesAndShowsToast_keepingAmount() async {
         var state = TransactionEditorFeature.State(date: now)
-        state.amount = 100_000_000
+        state.amount = 1_000_000_000
         let store = TestStore(initialState: state) { TransactionEditorFeature() }
 
         await store.send(.keypadTapped(.digit(1))) {
             $0.shakeCount = 1
-            $0.toast = "최대 10억원까지 입력할 수 있어요"
+            $0.toast = "최대 9,999,999,999원까지 입력할 수 있어요"
         }
-        await store.send(.keypadTapped(.digit(0))) { $0.amount = 1_000_000_000 }
+        await store.send(.keypadTapped(.delete)) { $0.amount = 100_000_000 }
     }
 
     @Test func income_isNeverFixed_andUsesIncomeCategory_withDefaultTitle() async {

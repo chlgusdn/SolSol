@@ -162,7 +162,7 @@ public struct TransactionEditorFeature {
                     state.amount = amount
                 case .overLimit:
                     state.shakeCount += 1
-                    state.toast = "최대 \(Transaction.maxAmount.compactFormatted)원까지 입력할 수 있어요"
+                    state.toast = "최대 \(Transaction.maxAmount.wonFormatted)까지 입력할 수 있어요"
                 }
                 return .none
 

@@ -14,4 +14,5 @@ enum AppTab: Hashable, CaseIterable, Sendable {
 enum TabEvent: Equatable, Sendable {
     case transactionSaved(Domain.Transaction, isNew: Bool)
     case budgetSaved
+    case dataReset
 }

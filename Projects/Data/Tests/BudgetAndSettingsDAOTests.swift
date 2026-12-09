@@ -120,4 +120,87 @@ struct SettingsDAOTests {
 
         #expect(try await dao.isOnboardingCompleted() == true)
     }
+
+    @Test func resetAllData_wipesUserDataAndRestoresDefaults_keepingOnboarding() async throws {
+        let database = try TestDatabase.make()
+        let settings = SettingsDAO(database: database)
+        let categories = CategoryDAO(database: database)
+        let transactions = TransactionDAO(database: database)
+        let budgets = BudgetDAO(database: database)
+        let fixedExpenses = FixedExpenseDAO(database: database)
+
+        let start = Date(timeIntervalSince1970: 1_767_225_600)
+        let due = start.addingTimeInterval(30 * 86_400)
+
+        try await settings.completeOnboarding()
+        let custom = TransactionCategory(id: UUID(), type: .expense, name: "배달", colorKey: "orange", sortOrder: 0)
+        try await categories.add(custom)
+        var editedFood = TransactionCategory.Default.food
+        editedFood.name = "밥"
+        editedFood.iconKey = "cafe"
+        editedFood.colorKey = "blue"
+        try await categories.update(editedFood)
+
+        try await transactions.save(Transaction(id: UUID(), type: .expense, amount: 15_000, category: custom, title: "치킨", date: start))
+        try await transactions.save(Transaction(id: UUID(), type: .expense, amount: 8_000, category: editedFood, title: "점심", date: start))
+        let oldBudget = Budget.suggested(amount: 1_000_000, startDate: start, dueDate: due)
+        let nextBudget = Budget.suggested(amount: 800_000, startDate: due, dueDate: due.addingTimeInterval(30 * 86_400))
+        try await budgets.save(oldBudget)
+        try await budgets.close(oldBudget.result(spent: 900_000, id: UUID()), closedAt: due, replacingWith: nextBudget)
+        try await fixedExpenses.save(FixedExpense(id: UUID(), name: "월세", amount: 500_000, sortOrder: 0))
+
+        try await settings.resetAllData()
+
+        let allInterval = DateInterval(start: .distantPast, end: .distantFuture)
+        #expect(try await transactions.fetch(allInterval).isEmpty)
+        #expect(try await budgets.fetch() == nil)
+        #expect(try await budgets.latestResult() == nil)
+        #expect(try await fixedExpenses.fetchAll().isEmpty)
+        let expected = TransactionCategory.Default.all + [TransactionCategory.Default.uncategorized]
+        #expect(
+            try await categories.fetchAll().sorted { $0.id.uuidString < $1.id.uuidString }
+                == expected.sorted { $0.id.uuidString < $1.id.uuidString }
+        )
+        #expect(try await settings.isOnboardingCompleted() == true)
+    }
+
+    @Test func resetAllData_failureMidTransaction_rollsBackEverything() async throws {
+        let database = try TestDatabase.make()
+        let settings = SettingsDAO(database: database)
+        let categories = CategoryDAO(database: database)
+        let transactions = TransactionDAO(database: database)
+        let budgets = BudgetDAO(database: database)
+        let fixedExpenses = FixedExpenseDAO(database: database)
+
+        let start = Date(timeIntervalSince1970: 1_767_225_600)
+        let due = start.addingTimeInterval(30 * 86_400)
+
+        let custom = TransactionCategory(id: UUID(), type: .expense, name: "배달", colorKey: "orange", sortOrder: 0)
+        try await categories.add(custom)
+        let tx = Transaction(id: UUID(), type: .expense, amount: 15_000, category: custom, title: "치킨", date: start)
+        try await transactions.save(tx)
+        let budget = Budget.suggested(amount: 1_000_000, startDate: start, dueDate: due)
+        try await budgets.save(budget)
+        try await budgets.close(budget.result(spent: 500_000, id: UUID()), closedAt: due, replacingWith: budget)
+        try await fixedExpenses.save(FixedExpense(id: UUID(), name: "넷플릭스", amount: 17_000, sortOrder: 0))
+
+        // 커스텀 카테고리 삭제 단계에서 오류를 내면 앞서 지운 거래·예산·결과·고정 지출도 모두 되돌아간다
+        try await database.write { db in
+            try db.execute(sql: """
+                CREATE TRIGGER "fail_category_delete" BEFORE DELETE ON "categoryRecords"
+                BEGIN
+                    SELECT RAISE(ABORT, 'simulated failure');
+                END
+                """)
+        }
+
+        await #expect(throws: (any Error).self) { try await settings.resetAllData() }
+
+        let allInterval = DateInterval(start: .distantPast, end: .distantFuture)
+        #expect(try await transactions.fetch(allInterval).map(\.id) == [tx.id])
+        #expect(try await budgets.fetch() == budget)
+        #expect(try await budgets.latestResult() != nil)
+        #expect(try await fixedExpenses.fetchAll().count == 1)
+        #expect(try await categories.fetchAll().contains { $0.id == custom.id })
+    }
 }

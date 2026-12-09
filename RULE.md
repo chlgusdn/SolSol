@@ -328,7 +328,7 @@ AppFeature (Root/)            탭 선택 + 탭과 무관한 전역 일 (시간 �
 - DB 제약(CHECK, 외래 키)이 잘못된 값을 거부하는지도 테스트한다
 - **Domain**: 순수 함수 단위 테스트. `Calendar`/`TimeZone`을 고정한다 (`Asia/Seoul`)
 - **DesignSystem**: 에셋(색상·폰트) 등록 여부를 테스트한다
-- **App**: 코디네이터마다 push/pop 조립을, `AppFeature`는 탭 전환과 전역 일(토스트, 예산 알림)을 테스트한다 (`HomeTabCoordinatorTests`·`BudgetTabCoordinatorTests`·`StatisticsTabCoordinatorTests`, 공용 이동 규칙은 `AppPathStackTests`, `AppFeatureTests`)
+- **App**: 코디네이터마다 push/pop 조립을, `AppFeature`는 탭 전환과 전역 일(토스트, 예산 알림)을 테스트한다 (`HomeTabCoordinatorTests`·`BudgetTabCoordinatorTests`·`StatisticsTabCoordinatorTests`·`SettingsTabCoordinatorTests`, 공용 이동 규칙은 `AppPathStackTests`, `AppFeatureTests`)
 - 테스트 파일은 대상 파일과 1:1로 둔다 (§2 네이밍). 여러 테스트 파일이 쓰는 도우미는 `Tests/Support/`에 둔다
 - `.skip`, 비어 있는 테스트, 주석 처리된 검증을 남기지 않는다
 

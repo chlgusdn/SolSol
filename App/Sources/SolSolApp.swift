@@ -8,7 +8,8 @@ struct SolSolApp: App {
     @MainActor static let store = Store(
         initialState: {
             @Dependency(\.date.now) var now
-            return AppFeature.State(today: now)
+            let appVersion = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0.0"
+            return AppFeature.State(today: now, appVersion: appVersion)
         }()
     ) {
         AppFeature()

@@ -8,7 +8,7 @@ import SwiftUI
 public struct TransactionEditorView: View {
     @Bindable var store: StoreOf<TransactionEditorFeature>
     @State private var keyTapCount = 0
-    @FocusState private var focusedField: InputFieldsCard.Field?
+    @FocusState private var focusedField: TransactionEditorFeature.State.Field?
 
     public init(store: StoreOf<TransactionEditorFeature>) {
         self.store = store
@@ -17,8 +17,10 @@ public struct TransactionEditorView: View {
     public var body: some View {
         VStack(spacing: 0) {
             AmountHeader(amount: store.amount, type: store.type, shakeCount: store.shakeCount)
-                // 금액을 누르면 키보드를 내리고 키패드로 돌아간다
-                .onTapGesture { focusedField = nil }
+                // 금액을 누르면 키보드·달력을 닫고 키패드를 연다
+                .onTapGesture { store.send(.amountTapped) }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("눌러서 금액을 바꿔요")
 
             ScrollView {
                 VStack(spacing: SDSpacing.m) {
@@ -26,20 +28,21 @@ public struct TransactionEditorView: View {
                         CategoryChips(
                             categories: store.availableCategories,
                             selectedID: store.categoryID,
-                            onSelect: { focusedField = nil; store.send(.categoryTapped($0)) },
-                            onAdd: { focusedField = nil; store.send(.addCategoryButtonTapped) }
+                            onSelect: { store.send(.categoryTapped($0)) },
+                            onAdd: { store.send(.addCategoryButtonTapped) }
                         )
                     }
                     InputFieldsCard(
                         title: $store.title,
                         memo: $store.memo,
                         date: store.date,
+                        isCalendarExpanded: store.panel == .calendar,
                         onDateTap: { store.send(.dateRowTapped) },
+                        onDateSelect: { store.send(.dateSelected($0)) },
                         focusedField: $focusedField
                     )
                     if store.type == .expense {
                         FixedExpenseCheckbox(isOn: store.isFixed) {
-                            focusedField = nil
                             store.send(.fixedToggled)
                         }
                     }
@@ -49,13 +52,12 @@ public struct TransactionEditorView: View {
                 .background {
                     Color.clear
                         .contentShape(Rectangle())
-                        .onTapGesture { focusedField = nil }
+                        .onTapGesture { store.send(.backgroundTapped) }
                 }
             }
             .scrollDismissesKeyboard(.interactively)
 
-            // 텍스트 입력 중에는 시스템 키보드와 겹치지 않도록 키패드를 숨긴다
-            if focusedField == nil {
+            if store.panel == .keypad {
                 SDKeypad { key in
                     keyTapCount += 1
                     store.send(.keypadTapped(key.amountKey))
@@ -63,18 +65,17 @@ public struct TransactionEditorView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
-        .animation(.sd.standard, value: focusedField)
+        .animation(.sd.standard, value: store.panel)
+        .bind($store.focusedField, to: $focusedField)
         .sdScreen()
         .navigationBarTitleDisplayMode(.inline)
         .toolbarBackground(DesignSystemAsset.surfaceDark.swiftUIColor, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
+        .sdDiscardableBack(hasChanges: store.hasChanges) { store.send(.backButtonTapped) }
         .toolbar {
             ToolbarItem(placement: .principal) {
-                TypeToggle(type: store.type) {
-                    focusedField = nil
-                    store.send(.typeChanged($0))
-                }
+                TypeToggle(type: store.type) { store.send(.typeChanged($0)) }
             }
             ToolbarItem(placement: .confirmationAction) {
                 Button {
@@ -90,9 +91,6 @@ public struct TransactionEditorView: View {
             }
         }
         .sdToast($store.toast)
-        .sdSheet(isPresented: $store.isDatePickerPresented) {
-            DatePickerSheet(date: store.date) { store.send(.dateSelected($0)) }
-        }
         .alert($store.scope(state: \.alert, action: \.alert))
         .sensoryFeedback(.impact(weight: .light), trigger: keyTapCount)
         .sensoryFeedback(.error, trigger: store.shakeCount)

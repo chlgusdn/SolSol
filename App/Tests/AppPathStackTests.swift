@@ -36,6 +36,29 @@ struct AppPathStackTests {
         await store.receive(\.delegate.returnedToRoot, lunch)
     }
 
+    @Test func editorDiscardConfirmed_popsOnlyTheEditor() async {
+        let store = TestStore(initialState: stack(
+            .transactionDetail(TransactionDetailFeature.State(transaction: lunch)),
+            .transactionEditor(TransactionEditorFeature.State(transaction: lunch))
+        )) {
+            AppPathStack()
+        }
+
+        await store.send(\.path[id: 1].transactionEditor.binding.title, "저녁") {
+            $0.path[id: 1, case: \.transactionEditor]?.title = "저녁"
+        }
+        await store.send(\.path[id: 1].transactionEditor.backButtonTapped) {
+            $0.path[id: 1, case: \.transactionEditor]?.alert = .discardChanges
+        }
+        await store.send(\.path[id: 1].transactionEditor.alert.confirmDiscard) {
+            $0.path[id: 1, case: \.transactionEditor]?.alert = nil
+        }
+        await store.receive(\.path.popFrom) {
+            $0.path.pop(from: 1)
+        }
+        #expect(store.state.path.count == 1)
+    }
+
     @Test func editedTransactionSaved_popsToPreviousScreenOnly() async {
         let clock = TestClock()
         let store = TestStore(initialState: stack(.transactionEditor(TransactionEditorFeature.State(transaction: lunch)))) {

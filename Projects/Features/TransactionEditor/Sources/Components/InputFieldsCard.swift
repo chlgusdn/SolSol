@@ -3,17 +3,16 @@ import DesignSystem
 import Domain
 import SwiftUI
 
-/// 제목·메모·날짜 입력 카드
+/// 제목·메모·날짜 입력 카드 — 날짜 행을 누르면 아래로 달력이 펼쳐진다
 struct InputFieldsCard: View {
-    enum Field: Hashable {
-        case title
-        case memo
-    }
+    typealias Field = TransactionEditorFeature.State.Field
 
     @Binding var title: String
     @Binding var memo: String
     let date: Date
+    let isCalendarExpanded: Bool
     let onDateTap: () -> Void
+    let onDateSelect: (Date) -> Void
     var focusedField: FocusState<Field?>.Binding
 
     var body: some View {
@@ -38,10 +37,7 @@ struct InputFieldsCard: View {
                     .accessibilityLabel("메모 \(memo.count)자, 최대 \(Transaction.memoLimit)자")
             }
             Divider().overlay(DesignSystemAsset.border.swiftUIColor)
-            Button {
-                focusedField.wrappedValue = nil
-                onDateTap()
-            } label: {
+            Button(action: onDateTap) {
                 InputRow(icon: .calendar) {
                     Text(date.dotDateWeekdayFormatted)
                         .font(.sd.callout)
@@ -49,12 +45,26 @@ struct InputFieldsCard: View {
                     Spacer()
                     SDIcon.chevronRight.image
                         .font(.system(size: SDSize.iconS - SDSpacing.xs, weight: .semibold))
-                        .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
+                        .foregroundStyle(DesignSystemAsset.inactive.swiftUIColor)
+                        .rotationEffect(.degrees(isCalendarExpanded ? 90 : 0))
                 }
             }
             .buttonStyle(.plain)
             .accessibilityLabel("날짜, \(date.monthDayWeekdayFormatted)")
-            .accessibilityHint("눌러서 날짜를 바꿔요")
+            .accessibilityHint(isCalendarExpanded ? "눌러서 달력을 접어요" : "눌러서 달력을 펼쳐요")
+
+            if isCalendarExpanded {
+                DatePicker(
+                    "날짜",
+                    selection: Binding(get: { date }, set: onDateSelect),
+                    displayedComponents: .date
+                )
+                .datePickerStyle(.graphical)
+                .environment(\.locale, Locale(identifier: "ko_KR"))
+                .tint(DesignSystemAsset.primaryStrong.swiftUIColor)
+                .padding(.bottom, SDSpacing.s)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+            }
         }
         .padding(.horizontal, SDSpacing.l)
         .background(

@@ -158,4 +158,35 @@ struct CategoryFormFeatureTests {
             $0.errorMessage = nil
         }
     }
+
+    @Test func back_withoutChanges_dismissesRightAway() async {
+        let dismissed = LockIsolated(false)
+        let store = TestStore(initialState: CategoryFormFeature.State(mode: .edit(TransactionCategory.Default.cafe))) {
+            CategoryFormFeature()
+        } withDependencies: {
+            $0.dismiss = DismissEffect { dismissed.setValue(true) }
+        }
+
+        await store.send(.backButtonTapped)
+        #expect(dismissed.value)
+    }
+
+    @Test func back_withChanges_asksToDiscard_cancelKeepsEdits_confirmDismisses() async {
+        let dismissed = LockIsolated(false)
+        let store = TestStore(initialState: CategoryFormFeature.State(mode: .edit(TransactionCategory.Default.cafe))) {
+            CategoryFormFeature()
+        } withDependencies: {
+            $0.dismiss = DismissEffect { dismissed.setValue(true) }
+        }
+
+        await store.send(.colorTapped("blue")) { $0.colorKey = "blue" }
+        await store.send(.backButtonTapped) { $0.alert = .discardChanges }
+        await store.send(.alert(.dismiss)) { $0.alert = nil }
+        #expect(!dismissed.value)
+        #expect(store.state.colorKey == "blue")
+
+        await store.send(.backButtonTapped) { $0.alert = .discardChanges }
+        await store.send(.alert(.presented(.confirmDiscard))) { $0.alert = nil }
+        #expect(dismissed.value)
+    }
 }

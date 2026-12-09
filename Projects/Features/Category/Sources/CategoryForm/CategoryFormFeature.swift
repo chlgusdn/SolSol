@@ -33,6 +33,7 @@ public struct CategoryFormFeature {
         public var isNameTouched = false
         public var isSaving = false
         public var errorMessage: String?
+        @Presents public var alert: AlertState<Action.Alert>?
 
         public init(mode: Mode = .add, defaultColorKey: String = "amber") {
             self.mode = mode
@@ -83,14 +84,21 @@ public struct CategoryFormFeature {
     }
 
     public enum Action: BindableAction, Equatable {
-        case binding(BindingAction<State>)
         case onAppear
+        case backButtonTapped
         case categoriesLoaded([TransactionCategory])
         case iconTapped(String)
         case colorTapped(String)
         case saveButtonTapped
         case saveFailed(String)
+        case binding(BindingAction<State>)
+        case alert(PresentationAction<Alert>)
         case delegate(Delegate)
+
+        @CasePathable
+        public enum Alert: Equatable, Sendable {
+            case confirmDiscard
+        }
 
         @CasePathable
         public enum Delegate: Equatable, Sendable {
@@ -100,6 +108,7 @@ public struct CategoryFormFeature {
 
     @Dependency(\.categoryClient) var categoryClient
     @Dependency(\.uuid) var uuid
+    @Dependency(\.dismiss) var dismiss
 
     public init() {}
 
@@ -115,6 +124,16 @@ public struct CategoryFormFeature {
             case .binding:
                 state.errorMessage = nil
                 return .none
+
+            case .backButtonTapped:
+                guard state.hasChanges, !state.isSaving else {
+                    return .run { [dismiss] _ in await dismiss() }
+                }
+                state.alert = .discardChanges
+                return .none
+
+            case .alert(.presented(.confirmDiscard)):
+                return .run { [dismiss] _ in await dismiss() }
 
             case .onAppear:
                 return .run { [categoryClient] send in
@@ -171,9 +190,19 @@ public struct CategoryFormFeature {
                 state.errorMessage = message
                 return .none
 
-            case .delegate:
+            case .alert, .delegate:
                 return .none
             }
         }
+        .ifLet(\.$alert, action: \.alert)
+    }
+}
+
+extension AlertState where Action == CategoryFormFeature.Action.Alert {
+    public static let discardChanges = AlertState {
+        TextState("작성 중인 내용을 버릴까요?")
+    } actions: {
+        ButtonState(role: .destructive, action: .confirmDiscard) { TextState("버리기") }
+        ButtonState(role: .cancel) { TextState("계속 작성") }
     }
 }

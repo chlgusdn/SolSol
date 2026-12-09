@@ -43,6 +43,8 @@ public struct CategoryFormView: View {
             .background(DesignSystemAsset.background.swiftUIColor)
         }
         .sdScreen()
+        .sdDiscardableBack(hasChanges: store.hasChanges) { store.send(.backButtonTapped) }
+        .alert($store.scope(state: \.alert, action: \.alert))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .principal) {

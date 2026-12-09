@@ -81,6 +81,30 @@ struct AppFeatureTests {
         }
     }
 
+    @Test func dataReset_clearsAllTabStacks_switchesToHome_andShowsToast() async {
+        var initialState = AppFeature.State(today: now)
+        initialState.isCheckingOnboarding = false
+        initialState.selectedTab = .settings
+        initialState.budgetAlert = .danger
+        initialState.home.stack.path.append(.comingSoon(ComingSoonFeature.State(title: "고정 지출")))
+        initialState.statistics.stack.path.append(.comingSoon(ComingSoonFeature.State(title: "통계 하위")))
+        initialState.budget.stack.path.append(.comingSoon(ComingSoonFeature.State(title: "예산 하위")))
+        initialState.settings.stack.path.append(.comingSoon(ComingSoonFeature.State(title: "설정 하위")))
+        let store = TestStore(initialState: initialState) { AppFeature() }
+
+        await store.send(.settings(.delegate(.dataReset))) {
+            $0.home.stack.path.removeAll()
+            $0.statistics.stack.path.removeAll()
+            $0.budget.stack.path.removeAll()
+            $0.settings.stack.path.removeAll()
+            $0.selectedTab = .home
+            $0.budgetAlert = nil
+            $0.toast = "데이터를 초기화했어요"
+        }
+        // 온보딩 완료 상태는 그대로 유지한다
+        #expect(store.state.onboarding == nil)
+    }
+
     @Test func expenseSave_crossingWarning_raisesAlertOnce_withToastAndHaptic() async {
         let budget = Budget.suggested(
             amount: 100_000,

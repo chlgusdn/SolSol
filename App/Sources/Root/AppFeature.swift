@@ -20,16 +20,17 @@ struct AppFeature {
         var home: HomeTabCoordinator.State
         var statistics: StatisticsTabCoordinator.State
         var budget: BudgetTabCoordinator.State
-        var settings = SettingsTabCoordinator.State()
+        var settings: SettingsTabCoordinator.State
         var toast: String?
         /// 방금 넘은 텅장방지 단계와 알림 횟수 (햅틱 트리거)
         var budgetAlert: BudgetStatus?
         var budgetAlertCount = 0
 
-        init(today: Date) {
+        init(today: Date, appVersion: String = "1.0.0") {
             self.home = HomeTabCoordinator.State(today: today)
             self.statistics = StatisticsTabCoordinator.State(today: today)
             self.budget = BudgetTabCoordinator.State(today: today)
+            self.settings = SettingsTabCoordinator.State(appVersion: appVersion)
         }
     }
 
@@ -145,6 +146,16 @@ struct AppFeature {
 
         case .budgetSaved:
             state.toast = "예산을 저장했어요"
+            return .none
+
+        case .dataReset:
+            state.home.stack.path.removeAll()
+            state.statistics.stack.path.removeAll()
+            state.budget.stack.path.removeAll()
+            state.settings.stack.path.removeAll()
+            state.selectedTab = .home
+            state.budgetAlert = nil
+            state.toast = "데이터를 초기화했어요"
             return .none
         }
     }

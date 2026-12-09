@@ -1,4 +1,5 @@
 import ComposableArchitecture
+import SettingsFeature
 import SwiftUI
 
 struct SettingsTabCoordinatorView: View {
@@ -6,7 +7,7 @@ struct SettingsTabCoordinatorView: View {
 
     var body: some View {
         AppPathNavigationStack(store: store.scope(state: \.stack, action: \.stack)) {
-            ComingSoonView(store: store.scope(state: \.root, action: \.root))
+            SettingsView(store: store.scope(state: \.root, action: \.root))
         }
     }
 }

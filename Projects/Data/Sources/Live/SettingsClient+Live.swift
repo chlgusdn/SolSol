@@ -12,7 +12,8 @@ extension SettingsClient: @retroactive DependencyKey {
         let dao = SettingsDAO(database: database)
         return Self(
             isOnboardingCompleted: dao.isOnboardingCompleted,
-            completeOnboarding: dao.completeOnboarding
+            completeOnboarding: dao.completeOnboarding,
+            resetAllData: dao.resetAllData
         )
     }
 }

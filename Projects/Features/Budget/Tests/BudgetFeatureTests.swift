@@ -422,6 +422,21 @@ struct BudgetSettingsFeatureTests {
         await zero.send(.confirmButtonTapped)
     }
 
+    @Test func amountEntry_quickAdd_incrementsOrShakesOnOverflow() async {
+        let store = TestStore(initialState: AmountEntryFeature.State(field: .budget, amount: 0)) {
+            AmountEntryFeature()
+        }
+
+        await store.send(.quickAddTapped(100_000)) { $0.amount = 100_000 }
+        await store.send(.quickAddTapped(500_000)) { $0.amount = 600_000 }
+        await store.send(.quickAddTapped(1_000_000)) { $0.amount = 1_600_000 }
+
+        let nearLimit = TestStore(initialState: AmountEntryFeature.State(field: .budget, amount: Transaction.maxAmount - 50_000)) {
+            AmountEntryFeature()
+        }
+        await nearLimit.send(.quickAddTapped(100_000)) { $0.shakeCount = 1 }
+    }
+
     @Test func saveFailure_showsMessage_andAllowsRetry() async {
         struct Failure: Error, LocalizedError { var errorDescription: String? { "디스크 오류" } }
         var state = BudgetSettingsFeature.State(today: now)

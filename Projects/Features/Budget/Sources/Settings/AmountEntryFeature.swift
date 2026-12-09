@@ -26,6 +26,7 @@ public struct AmountEntryFeature {
     public enum Action: Equatable {
         case backButtonTapped
         case keypadTapped(AmountInput.Key)
+        case quickAddTapped(Int)
         case confirmButtonTapped
         case alert(PresentationAction<Alert>)
         case delegate(Delegate)
@@ -59,6 +60,15 @@ public struct AmountEntryFeature {
                 switch AmountInput.apply(key, to: state.amount) {
                 case let .updated(amount): state.amount = amount
                 case .overLimit: state.shakeCount += 1
+                }
+                return .none
+
+            case let .quickAddTapped(delta):
+                let next = state.amount + delta
+                if next > Transaction.maxAmount {
+                    state.shakeCount += 1
+                } else {
+                    state.amount = next
                 }
                 return .none
 

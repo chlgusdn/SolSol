@@ -72,7 +72,9 @@ public struct TransactionEditorView: View {
         .toolbarBackground(DesignSystemAsset.surfaceDark.swiftUIColor, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
         .toolbarColorScheme(.dark, for: .navigationBar)
-        .sdDiscardableBack(hasChanges: store.hasChanges) { store.send(.backButtonTapped) }
+        .sdDiscardableBack(hasChanges: store.hasChanges, tint: DesignSystemAsset.onPrimary.swiftUIColor) {
+            store.send(.backButtonTapped)
+        }
         .toolbar {
             ToolbarItem(placement: .principal) {
                 TypeToggle(type: store.type) { store.send(.typeChanged($0)) }

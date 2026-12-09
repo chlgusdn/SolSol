@@ -9,7 +9,7 @@ struct LastResultCard: View {
 
     private var percent: Int { result.differencePercent }
     private var color: Color {
-        percent > 0 ? DesignSystemAsset.danger.swiftUIColor : DesignSystemAsset.primary.swiftUIColor
+        percent > 0 ? DesignSystemAsset.danger.swiftUIColor : DesignSystemAsset.primaryStrong.swiftUIColor
     }
 
     var body: some View {

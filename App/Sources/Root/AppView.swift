@@ -11,7 +11,7 @@ struct AppView: View {
     init(store: StoreOf<AppFeature>) {
         self.store = store
         // SwiftUI TabView는 선택하지 않은 탭 색을 바꾸는 API가 없다
-        UITabBar.appearance().unselectedItemTintColor = DesignSystemAsset.textTertiary.color
+        UITabBar.appearance().unselectedItemTintColor = DesignSystemAsset.inactive.color
     }
 
     var body: some View {
@@ -28,7 +28,7 @@ struct AppView: View {
             }
         }
         .animation(.sd.standard, value: store.onboarding == nil)
-        .tint(DesignSystemAsset.primary.swiftUIColor)
+        .tint(DesignSystemAsset.primaryStrong.swiftUIColor)
         .onAppear { store.send(.onAppear) }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { store.send(.scenePhaseBecameActive) }
@@ -43,7 +43,7 @@ struct AppView: View {
             Tab("통계", systemImage: SDIcon.barChart.systemName, value: AppTab.statistics) {
                 StatisticsTabCoordinatorView(store: store.scope(state: \.statistics, action: \.statistics))
             }
-            Tab("예산", systemImage: SDIcon.budget.systemName, value: AppTab.budget) {
+            Tab("예산", systemImage: SDIcon.savings.systemName, value: AppTab.budget) {
                 BudgetTabCoordinatorView(store: store.scope(state: \.budget, action: \.budget))
             }
             Tab("설정", systemImage: SDIcon.settings.systemName, value: AppTab.settings) {
@@ -53,7 +53,6 @@ struct AppView: View {
         // 토스트·예산 알림은 TabView 바깥에 둔다 — 탭이 바뀌어도 보인다
         .sdToast($store.toast)
         .sdHapticPattern(hapticPattern, trigger: store.budgetAlertCount)
-        .sensoryFeedback(.selection, trigger: store.selectedTab)
     }
 
     private var hapticPattern: SDHapticPattern? {

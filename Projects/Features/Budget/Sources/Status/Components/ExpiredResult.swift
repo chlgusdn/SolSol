@@ -12,7 +12,7 @@ struct ExpiredResult: View {
     private var percent: Int { budget.differencePercent(spent: spent) }
     private var isExceeded: Bool { percent > 0 }
     private var color: Color {
-        isExceeded ? DesignSystemAsset.danger.swiftUIColor : DesignSystemAsset.primary.swiftUIColor
+        isExceeded ? DesignSystemAsset.danger.swiftUIColor : DesignSystemAsset.primaryStrong.swiftUIColor
     }
 
     private var difference: String {

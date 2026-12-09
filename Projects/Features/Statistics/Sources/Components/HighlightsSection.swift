@@ -15,7 +15,7 @@ struct HighlightsSection: View {
                 HighlightRow(
                     heading: "가장 큰 수익",
                     headingIcon: .trendingUp,
-                    headingColor: DesignSystemAsset.primary.swiftUIColor,
+                    headingColor: DesignSystemAsset.primaryStrong.swiftUIColor,
                     transaction: largestIncome
                 )
             }

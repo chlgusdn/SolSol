@@ -25,7 +25,7 @@ struct StatusBanner: View {
                      ? "\(status.displayName) · \(BudgetDifferenceText.phrase(differencePercent))"
                      : "\(status.displayName) · 예산의 \(percent)% 사용")
                     .font(.sd.body)
-                    .foregroundStyle(status.color)
+                    .foregroundStyle(status.textColor)
                 Text(status == .exceeded
                      ? "\(overAmount.wonFormatted) 넘었어요. \(status.message)"
                      : status.message)

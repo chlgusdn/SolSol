@@ -12,8 +12,8 @@ struct DesignSystemTests {
 
     @Test func colorAssets_existInBundle() {
         let names = [
-            "primary", "cta", "income", "expense", "caution", "danger", "warning",
-            "background", "surface", "surfaceDark", "textPrimary", "textSecondary", "textTertiary", "border", "onPrimary",
+            "primary", "primaryStrong", "income", "expense", "caution", "danger", "warning",
+            "background", "surface", "surfaceDark", "textPrimary", "textSecondary", "textTertiary", "inactive", "warningText", "border", "onPrimary",
             "chartIncome", "chartExpense", "calendarSunday", "calendarSaturday",
             "categoryRed", "categoryAmber", "categoryGreen", "categoryBlue", "categoryPurple", "categoryBrand"
         ]
@@ -38,6 +38,11 @@ struct DesignSystemTests {
 
     @Test(arguments: [
         ("primary", 0x13AD5C),
+        ("primaryStrong", 0x0C8645),
+        ("income", 0x0C8645),
+        ("textSecondary", 0x596068),
+        ("inactive", 0x767E87),
+        ("warningText", 0x9A5B00),
         ("expense", 0x000000),
         ("caution", 0xE5484D),
         ("danger", 0xDC1010),

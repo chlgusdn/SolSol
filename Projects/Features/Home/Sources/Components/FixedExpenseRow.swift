@@ -28,7 +28,7 @@ struct FixedExpenseRow: View {
                 Spacer(minLength: SDSpacing.s)
                 SDIcon.chevronRight.image
                     .font(.system(size: SDSize.iconS - SDSpacing.xs, weight: .semibold))
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.inactive.swiftUIColor)
                     .accessibilityHidden(true)
             }
             .frame(minHeight: SDSize.touchTarget)

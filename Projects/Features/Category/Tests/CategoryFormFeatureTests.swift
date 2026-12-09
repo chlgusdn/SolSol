@@ -60,6 +60,26 @@ struct CategoryFormFeatureTests {
         await store.send(.saveButtonTapped)
     }
 
+    /// 카운터·저장 판정은 DB CHECK(length(name) BETWEEN 1 AND 8)와 같은 유니코드 스칼라 수로 센다.
+    /// 같은 문자열을 DB가 받는지는 CategoryDAOTests.add_scalarCountMatchesFormCounter에서 고정한다
+    @Test func nameCounter_countsUnicodeScalarsLikeDatabase() {
+        var state = CategoryFormFeature.State()
+        let cases: [(name: String, scalars: Int, canSave: Bool)] = [
+            ("🇰🇷", 2, true),
+            ("🇰🇷🇰🇷🇰🇷🇰🇷", 8, true),
+            ("🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷", 10, false),
+            ("👨‍👩‍👧", 5, true),
+            ("👨‍👩‍👧가나다", 8, true),
+            ("👨‍👩‍👧가나다라", 9, false)
+        ]
+        for (name, scalars, canSave) in cases {
+            state.name = name
+            #expect(state.nameLength == scalars, "\(name)")
+            #expect(state.canSave == canSave, "\(name)")
+            #expect((state.nameIssue == .tooLong) == !canSave, "\(name)")
+        }
+    }
+
     @Test func edit_unchanged_cannotSave_thenUpdatesKeepingIdentity() async {
         let updated = LockIsolated<TransactionCategory?>(nil)
         let cafe = TransactionCategory.Default.cafe

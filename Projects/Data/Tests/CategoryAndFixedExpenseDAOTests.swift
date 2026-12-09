@@ -25,6 +25,19 @@ struct CategoryDAOTests {
         }
     }
 
+    /// 카테고리 추가 화면 카운터(CategoryFormFeatureTests.nameCounter_countsUnicodeScalarsLikeDatabase)와 같은 문자열로 DB 판정을 고정한다
+    @Test func add_scalarCountMatchesFormCounter() async throws {
+        let dao = CategoryDAO(database: try TestDatabase.make())
+        for accepted in ["🇰🇷🇰🇷🇰🇷🇰🇷", "👨‍👩‍👧", "👨‍👩‍👧가나다"] {
+            try await dao.add(TransactionCategory(id: UUID(), type: .expense, name: accepted, colorKey: "red", sortOrder: 0))
+        }
+        for rejected in ["🇰🇷🇰🇷🇰🇷🇰🇷🇰🇷", "👨‍👩‍👧가나다라"] {
+            await #expect(throws: (any Error).self, "\(rejected)") {
+                try await dao.add(TransactionCategory(id: UUID(), type: .expense, name: rejected, colorKey: "red", sortOrder: 0))
+            }
+        }
+    }
+
     @Test func add_nameLongerThanLimit_isRejectedByDatabase() async throws {
         let dao = CategoryDAO(database: try TestDatabase.make())
         let tooLong = TransactionCategory(id: UUID(), type: .expense, name: "123456789", colorKey: "red", sortOrder: 0)

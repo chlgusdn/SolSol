@@ -57,6 +57,30 @@ struct MigrationTests {
         #expect(try await BudgetDAO(database: database).fetch()?.amount == 1_000_000)
     }
 
+    @Test func v3ToV4_appliedTwice_keepsSingleUncategorized_andSameColors() async throws {
+        let database = try DatabaseQueue()
+        try makeMigrator().migrate(database, upTo: MigrationID.v3)
+        try await database.write { db in
+            try db.execute(sql: """
+                INSERT INTO "categoryRecords" ("id", "type", "name", "colorKey", "iconKey", "isDefault", "sortOrder")
+                VALUES ('00000000-0000-0000-0000-0000000000a1', 'expense', '배달', 'red', 'food', 0, 7)
+                """)
+        }
+
+        try migrate(database)
+        let dao = CategoryDAO(database: database)
+        let once = try await dao.fetchAll()
+
+        // 앱을 다시 켜 마이그레이터가 또 돌거나, v4 본문이 한 번 더 실행돼도 결과가 같아야 한다
+        try migrate(database)
+        try await database.write { db in try migrateV4(db) }
+        let twice = try await dao.fetchAll()
+
+        #expect(twice.filter { $0.name == "미분류" }.count == 1)
+        #expect(twice.sorted { $0.id.uuidString < $1.id.uuidString } == once.sorted { $0.id.uuidString < $1.id.uuidString })
+        #expect(twice.first { $0.name == "배달" }?.colorKey == "orange")
+    }
+
     @Test func v1ToV2_movesTransactionsToCategoriesAndTitles() async throws {
         let database = try DatabaseQueue()
         try makeMigrator().migrate(database, upTo: MigrationID.v1)

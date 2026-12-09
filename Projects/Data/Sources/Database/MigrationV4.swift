@@ -4,11 +4,12 @@ import SQLiteData
 /// - 숨은 지출 카테고리 "미분류"(id 고정)를 만든다. 사용자 카테고리를 지우면 그 거래가 여기로 옮겨진다
 /// - 색 키를 새 팔레트로 바꾼다. 기본 카테고리는 v2 색 그대로일 때만 정해진 새 색으로, 그 밖에는 옛 키 → 새 키로 옮긴다
 ///
-/// 행을 지우지 않는다. 값은 모두 SQL 리터럴로 고정한다 (Domain 기본값이 바뀌어도 결과가 같아야 한다).
+/// 행을 지우지 않는다. 다시 실행해도 결과가 같다 (미분류 중복 없음, 이미 새 키인 색은 그대로). 값은 모두 SQL 리터럴로 고정한다 (Domain 기본값이 바뀌어도 결과가 같아야 한다).
 func migrateV4(_ db: Database) throws {
     try db.execute(sql: """
         INSERT INTO "categoryRecords" ("id", "type", "name", "colorKey", "iconKey", "isDefault", "sortOrder")
         VALUES ('00000000-0000-0000-0000-000000000200', 'expense', '미분류', 'gray', 'tag', 1, 999)
+        ON CONFLICT("id") DO NOTHING
         """)
 
     // 사용자가 PR2 편집 화면에서 바꾼 기본 카테고리 색은 덮어쓰지 않는다

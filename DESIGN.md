@@ -223,7 +223,7 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 | `SDEmptyState` | `SDEmptyState(icon:, title:, message:, actionTitle:, action:)` | 원형 tint 아이콘 + Pixel 제목 + 안내 + 선택적 버튼 |
 | `SDPageIndicator` | `SDPageIndicator(count: 4, current: $page)` | 현재 페이지는 `primary` 막대(너비 24), 나머지는 `textTertiary` 점(8). 표시 전용(탭 없음 — 점마다 44 영역 불가). VoiceOver는 조절 요소로 이동 |
 | `SDProgressRing` | `SDProgressRing(progress: 0.7, color:) { 가운데 내용 }` | 12시 방향부터 시계 방향으로 채움. 트랙은 색의 `SDOpacity.tint`, 선 두께 기본 `SDSpacing.m`, 둥근 끝 |
-| `SDCalendar` | `SDCalendar(month:, today:, selection:, amount: { SDCalendar.Amount(text:, accessibilityText:) }, onSelect:)` | 일요일 시작 7열. 오늘은 `primary` 원, 선택일은 `primary` 링, 날짜 아래 `textSecondary` 금액(`compactFormatted` — "1.2만"). 칸 높이 44, 폭은 열 너비. `range:`를 주면 기간 선택 모드(양 끝 `primary` 원, 사이 연한 `primary`) |
+| `SDCalendar` | `SDCalendar(month:, today:, selection:, amount: { SDCalendar.Amount(text:, accessibilityText:) }, onSelect:)` | 일요일 시작 7열. 오늘은 `primary` 원, 선택일은 `primary` 링(`selectionStyle: .ring`, 기본). 날짜를 고르는 달력(예산 시작일·만기일 인라인 달력)은 `selectionStyle: .filled` — 선택일은 `primaryStrong` 원 + `onPrimary` 글자(4.65:1), 오늘은 `primaryStrong` 글자만. 날짜 아래 `textSecondary` 금액(`compactFormatted` — "1.2만"). 칸 높이 44, 폭은 열 너비. `range:`를 주면 기간 선택 모드(양 끝 `primary` 원, 사이 연한 `primary`) |
 | `SDKeypad` | `SDKeypad { key in … }` | 3×4 (1…9, 00, 0, ⌫), Pixel 숫자, 키 높이 54. 누름 시 `border` 배경 |
 | `SDFlowLayout` | `SDFlowLayout(spacing:) { 칩들 }` | 폭이 다른 요소를 가로로 채우고 넘치면 줄바꿈 (카테고리 칩) |
 | `SDBarChart` / `SDLineChart` | `SDBarChart(points:, averageIncome:, averageExpense:, selection:)` | Swift Charts. 수익 `chartIncome` · 지출 `chartExpense` + 글로우, 평균은 점선. 드래그하면 세로 마커 + 툴팁(칸 제목·수익·지출). x축 라벨은 최대 7개, y축은 축약 금액 |

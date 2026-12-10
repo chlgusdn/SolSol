@@ -74,6 +74,29 @@ struct CategoryFormFeatureTests {
         await store.send(.saveButtonTapped)
     }
 
+    /// 조합형(NFD)으로 들어온 이름도 완성형(NFC)의 같은 이름과 같은 이름으로 본다
+    @Test func nameIssues_nfdNameMatchesNfcName() async {
+        let store = TestStore(initialState: CategoryFormFeature.State()) { CategoryFormFeature() }
+        await store.send(.categoriesLoaded([TransactionCategory.Default.cafe])) {
+            $0.otherNames = ["카페"]
+        }
+
+        let nfdCafe = "카페".decomposedStringWithCanonicalMapping
+        #expect(nfdCafe.unicodeScalars.count == 4)
+        await store.send(\.binding.name, nfdCafe) {
+            $0.name = nfdCafe
+            $0.isNameTouched = true
+        }
+        #expect(store.state.nameIssue == .duplicate)
+        #expect(!store.state.canSave)
+
+        let nfdUncategorized = "미분류".decomposedStringWithCanonicalMapping
+        #expect(nfdUncategorized.unicodeScalars.count == 7)
+        await store.send(\.binding.name, nfdUncategorized) { $0.name = nfdUncategorized }
+        #expect(store.state.nameIssue == .reserved)
+        #expect(!store.state.canSave)
+    }
+
     /// 카운터·저장 판정은 DB CHECK(length(name) BETWEEN 1 AND 8)와 같은 유니코드 스칼라 수로 센다.
     /// 같은 문자열을 DB가 받는지는 CategoryDAOTests.add_scalarCountMatchesFormCounter에서 고정한다
     @Test func nameCounter_countsUnicodeScalarsLikeDatabase() {

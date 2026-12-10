@@ -13,19 +13,17 @@ struct StatisticsCalculatorTests {
         calendar.date(from: DateComponents(year: 2026, month: month, day: day))!
     }
 
-    @Test func unit_followsPRD_day14_week90_monthAbove() {
-        func unit(_ days: Int) -> StatisticsCalculator.Unit {
-            StatisticsCalculator.unit(
-                for: DateInterval(start: day(1, 1), end: calendar.date(byAdding: .day, value: days, to: day(1, 1))!),
-                calendar: calendar
-            )
+    @Test func unit_followsPRD_day14_week90_monthAbove() throws {
+        func unit(_ days: Int) throws -> StatisticsCalculator.Unit {
+            let end = try #require(calendar.date(byAdding: .day, value: days, to: day(1, 1)))
+            return StatisticsCalculator.unit(for: DateInterval(start: day(1, 1), end: end), calendar: calendar)
         }
-        #expect(unit(1) == .day)
-        #expect(unit(14) == .day)
-        #expect(unit(15) == .week)
-        #expect(unit(90) == .week)
-        #expect(unit(91) == .month)
-        #expect(unit(365) == .month)
+        #expect(try unit(1) == .day)
+        #expect(try unit(14) == .day)
+        #expect(try unit(15) == .week)
+        #expect(try unit(90) == .week)
+        #expect(try unit(91) == .month)
+        #expect(try unit(365) == .month)
     }
 
     @Test func bucketIntervals_weekly_stepSevenDaysFromStart_lastMayBeShorter() {

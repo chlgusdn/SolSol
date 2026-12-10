@@ -67,7 +67,9 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 | `textTertiary` | `#B5BEC6` | 플레이스홀더, 장식 보조 (정보를 담는 글자에는 쓰지 않는다 — 대비 1.9:1) |
 | `inactive` | `#767E87` | **꺼진 탭과 아이콘에만** — 선택하지 않은 탭, 행 끝 `›` (흰 배경 4.1:1, UI 요소 3:1 충족) |
 | `border` | `#F4F4F4` | 카드·칩 테두리, 구분선 |
-| `onPrimary` | `#FFFFFF` | `primaryStrong` · `surfaceDark` 위 텍스트 |
+| `onPrimary` | `#FFFFFF` | `primaryStrong` · `surfaceDark` 위 텍스트, **어두운 헤더(`surfaceDark`) 위 버튼** |
+
+- **어두운 헤더 예외**: 어두운 헤더(`surfaceDark`) 위 버튼(뒤로가기 등)은 `primaryStrong`이 아니라 `onPrimary`를 쓴다. `surfaceDark` 위 `primaryStrong`은 대비 3.66:1, `onPrimary`는 17.0:1이다. `#0C8645`(`primaryStrong`)는 밝은 배경의 글자와 버튼에 쓴다는 원칙(ADR 22.14)은 그대로 유지한다
 
 ### 차트 · 캘린더
 | 이름 | 값 | 용도 |

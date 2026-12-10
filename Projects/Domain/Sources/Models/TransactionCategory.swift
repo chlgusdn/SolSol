@@ -55,7 +55,7 @@ extension TransactionCategory {
     /// 마이그레이션 `v2`가 생성하는 기본 카테고리 (id 고정). 색은 `v4`에서 바뀐 값
     public enum Default {
         public static let income = TransactionCategory(
-            id: UUID(uuidString: "00000000-0000-0000-0000-000000000100")!,
+            id: fixedID(0x01, 0x00),
             type: .income, name: "수입", colorKey: "brand", iconKey: "money", isDefault: true, sortOrder: 0
         )
         public static let food = expense(1, "식비", color: "orange", icon: "food")
@@ -68,7 +68,7 @@ extension TransactionCategory {
         /// 마이그레이션 `v4`가 만드는 숨은 지출 카테고리. 사용자 카테고리를 지우면 그 거래가 여기로 옮겨진다.
         /// 거래 입력 칩·카테고리 관리 목록에는 보이지 않고, 거래 행·상세·통계에는 회색으로 보인다
         public static let uncategorized = TransactionCategory(
-            id: UUID(uuidString: "00000000-0000-0000-0000-000000000200")!,
+            id: fixedID(0x02, 0x00),
             type: .expense, name: "미분류", colorKey: "gray", iconKey: "tag", isDefault: true, sortOrder: 999
         )
 
@@ -77,9 +77,14 @@ extension TransactionCategory {
 
         private static func expense(_ order: Int, _ name: String, color: String, icon: String) -> TransactionCategory {
             TransactionCategory(
-                id: UUID(uuidString: String(format: "00000000-0000-0000-0000-%012d", 200 + order))!,
+                id: fixedID(0x02, UInt8(order)),
                 type: .expense, name: name, colorKey: color, iconKey: icon, isDefault: true, sortOrder: order
             )
+        }
+
+        /// 마이그레이션 SQL의 고정 id `00000000-0000-0000-0000-00000000HHLL`와 같은 값. 문자열 파싱 없이 바이트로 만든다
+        private static func fixedID(_ high: UInt8, _ low: UInt8) -> UUID {
+            UUID(uuid: (0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, high, low))
         }
     }
 }

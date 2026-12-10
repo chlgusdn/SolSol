@@ -81,6 +81,73 @@ struct MigrationTests {
         #expect(twice.first { $0.name == "배달" }?.colorKey == "orange")
     }
 
+    /// TST-02 대용량 경계 — 사용자 카테고리 300개(옛 팔레트 키 포함), 거래 10만 건, 지난 예산 결과 120건인 v3 DB를 v4로 올린다
+    @Test func v3ToV4_largeData_keepsEveryRow_andMovesEveryOldColor() async throws {
+        let customCount = 300
+        let transactionCount = 100_000
+        let resultCount = 120
+        let database = try DatabaseQueue()
+        try makeMigrator().migrate(database, upTo: MigrationID.v3)
+        try await database.write { db in
+            try db.execute(sql: """
+                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < \(customCount))
+                INSERT INTO "categoryRecords" ("id", "type", "name", "colorKey", "iconKey", "isDefault", "sortOrder")
+                SELECT printf('00000000-0000-0000-0001-%012d', i), 'expense', 'C' || i,
+                       CASE i % 5 WHEN 0 THEN 'red' WHEN 1 THEN 'amber' WHEN 2 THEN 'green' WHEN 3 THEN 'brand' ELSE 'blue' END,
+                       'tag', 0, 6 + i
+                FROM n
+                """)
+            try db.execute(sql: """
+                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < \(transactionCount))
+                INSERT INTO "transactionRecords" ("id", "type", "amount", "categoryID", "title", "memo", "date", "isFixed")
+                SELECT printf('00000000-0000-0000-0002-%012d', i), 'expense', 1000 + i % 50000,
+                       printf('00000000-0000-0000-0001-%012d', 1 + i % \(customCount)), 'T' || i, '',
+                       '2026-03-02 03:00:00.000', 0
+                FROM n
+                """)
+            try db.execute(sql: """
+                WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < \(resultCount))
+                INSERT INTO "budgetResults" ("id", "amount", "spent", "startDate", "dueDate", "closedAt")
+                SELECT printf('00000000-0000-0000-0003-%012d', i), 1000000, 900000,
+                       '2016-01-01 00:00:00.000', '2016-01-31 00:00:00.000', '2016-02-01 00:00:00.000'
+                FROM n
+                """)
+        }
+        let before = try await database.read { db in
+            try (
+                Int.fetchOne(db, sql: #"SELECT count(*) FROM "transactionRecords""#),
+                Int.fetchOne(db, sql: #"SELECT sum("amount") FROM "transactionRecords""#),
+                Int.fetchOne(db, sql: #"SELECT count(*) FROM "budgetResults""#)
+            )
+        }
+
+        try migrate(database)
+
+        try await database.read { db in
+            #expect(try Int.fetchOne(db, sql: #"SELECT count(*) FROM "transactionRecords""#) == before.0)
+            #expect(try Int.fetchOne(db, sql: #"SELECT sum("amount") FROM "transactionRecords""#) == before.1)
+            #expect(try Int.fetchOne(db, sql: #"SELECT count(*) FROM "budgetResults""#) == before.2)
+            #expect(try Int.fetchOne(db, sql: #"SELECT count(*) FROM "categoryRecords" WHERE "isDefault" = 0"#) == customCount)
+            #expect(try Int.fetchOne(db, sql: #"SELECT count(*) FROM "categoryRecords" WHERE "name" = '미분류'"#) == 1)
+            #expect(try Int.fetchOne(db, sql: """
+                SELECT count(*) FROM "categoryRecords"
+                WHERE "type" = 'expense' AND "colorKey" IN ('red', 'amber', 'green', 'brand')
+                """) == 0)
+            var colors: [String: Int] = [:]
+            for key in ["orange", "brown", "teal", "blue"] {
+                colors[key] = try Int.fetchOne(
+                    db, sql: #"SELECT count(*) FROM "categoryRecords" WHERE "isDefault" = 0 AND "colorKey" = ?"#, arguments: [key]
+                )
+            }
+            // red → orange, amber → brown, green·brand → teal, blue는 그대로
+            #expect(colors == ["orange": 60, "brown": 60, "teal": 120, "blue": 60])
+            #expect(try Int.fetchOne(db, sql: """
+                SELECT count(*) FROM "transactionRecords" t
+                LEFT JOIN "categoryRecords" c ON c."id" = t."categoryID" WHERE c."id" IS NULL
+                """) == 0)
+        }
+    }
+
     @Test func v1ToV2_movesTransactionsToCategoriesAndTitles() async throws {
         let database = try DatabaseQueue()
         try makeMigrator().migrate(database, upTo: MigrationID.v1)

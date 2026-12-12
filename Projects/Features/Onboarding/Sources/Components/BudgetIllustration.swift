@@ -7,7 +7,7 @@ struct BudgetIllustration: View {
             VStack(spacing: SDSpacing.xxs) {
                 Text("만기까지")
                     .font(.sd.caption)
-                    .foregroundStyle(DesignSystemAsset.textTertiary.swiftUIColor)
+                    .foregroundStyle(DesignSystemAsset.textSecondary.swiftUIColor)
                 Text("67일")
                     .font(.sd.displayHeadline)
                     .foregroundStyle(DesignSystemAsset.textPrimary.swiftUIColor)

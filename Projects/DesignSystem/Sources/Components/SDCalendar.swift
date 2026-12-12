@@ -3,7 +3,16 @@ import SwiftUI
 
 /// 월 캘린더 — 일요일 시작 7열. 오늘은 `primary` 원, 선택일은 `primary` 링, 날짜 아래 금액.
 /// `range`를 주면 기간 선택 모드: 양 끝은 `primary` 원, 사이는 연한 `primary`
+/// `selectionStyle: .filled`면 선택일을 `primaryStrong` 원 + `onPrimary` 글자로 채우고, 오늘은 `primaryStrong` 글자로만 표시한다
 public struct SDCalendar: View {
+    /// 선택일 표시 방식
+    public enum SelectionStyle: Sendable {
+        /// 오늘은 `primary` 원, 선택일은 `primary` 링 — 홈처럼 오늘이 기준인 달력
+        case ring
+        /// 선택일을 `primaryStrong` 원으로 채운다 — 날짜를 고르는 달력(예산 시작일·만기일)
+        case filled
+    }
+
     /// 날짜 아래 표시할 금액
     public struct Amount: Equatable, Sendable {
         public let text: String
@@ -19,6 +28,7 @@ public struct SDCalendar: View {
     private let today: Date
     private let selection: Date
     private let range: ClosedRange<Date>?
+    private let selectionStyle: SelectionStyle
     private let calendar: Calendar
     private let amount: (Date) -> Amount?
     private let isEnabled: (Date) -> Bool
@@ -29,6 +39,7 @@ public struct SDCalendar: View {
         today: Date,
         selection: Date,
         range: ClosedRange<Date>? = nil,
+        selectionStyle: SelectionStyle = .ring,
         calendar: Calendar = .current,
         amount: @escaping (Date) -> Amount? = { _ in nil },
         isEnabled: @escaping (Date) -> Bool = { _ in true },
@@ -38,6 +49,7 @@ public struct SDCalendar: View {
         self.today = today
         self.selection = selection
         self.range = range
+        self.selectionStyle = selectionStyle
         self.calendar = calendar
         self.amount = amount
         self.isEnabled = isEnabled
@@ -88,9 +100,17 @@ public struct SDCalendar: View {
         let role = rangeRole(day)
         let isToday = range == nil && calendar.isDate(day, inSameDayAs: today)
         let isSelected = range == nil ? calendar.isDate(day, inSameDayAs: selection) : role != nil
-        let isFilled = isToday || role == .endpoint
+        let isSelectionFilled = range == nil && selectionStyle == .filled && isSelected
+        let isFilled = isSelectionFilled || (selectionStyle == .ring && isToday) || role == .endpoint
         let amount = amount(day)
         let weekdayIndex = calendar.component(.weekday, from: day) - 1
+        let dayColor: Color = if isFilled {
+            DesignSystemAsset.onPrimary.swiftUIColor
+        } else if isToday {
+            DesignSystemAsset.primaryStrong.swiftUIColor
+        } else {
+            weekdayColor(weekdayIndex, fallback: DesignSystemAsset.textPrimary.swiftUIColor)
+        }
 
         return Button {
             onSelect(day)
@@ -98,10 +118,12 @@ public struct SDCalendar: View {
             VStack(spacing: SDSpacing.xxs) {
                 Text("\(calendar.component(.day, from: day))")
                     .font(.sd.displayCaption)
-                    .foregroundStyle(isFilled ? DesignSystemAsset.onPrimary.swiftUIColor : weekdayColor(weekdayIndex, fallback: DesignSystemAsset.textPrimary.swiftUIColor))
+                    .foregroundStyle(dayColor)
                     .frame(width: SDSize.iconXL - SDSpacing.s, height: SDSize.iconXL - SDSpacing.s)
                     .background {
-                        if isFilled {
+                        if isSelectionFilled {
+                            Circle().fill(DesignSystemAsset.primaryStrong.swiftUIColor)
+                        } else if isFilled {
                             Circle().fill(DesignSystemAsset.primary.swiftUIColor)
                         } else if role == .inside {
                             Circle().fill(DesignSystemAsset.primary.swiftUIColor.opacity(SDOpacity.tint))

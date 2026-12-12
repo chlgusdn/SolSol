@@ -28,7 +28,7 @@ struct InlineDatePicker: View {
                 Spacer()
                 monthButton(.chevronRight, label: "다음 달") { month = month.shiftedMonth(by: 1) }
             }
-            SDCalendar(month: month, today: today, selection: selection, onSelect: onSelect)
+            SDCalendar(month: month, today: today, selection: selection, selectionStyle: .filled, onSelect: onSelect)
         }
         .padding(.bottom, SDSpacing.m)
     }

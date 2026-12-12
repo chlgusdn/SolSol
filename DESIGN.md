@@ -67,7 +67,9 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 | `textTertiary` | `#B5BEC6` | 플레이스홀더, 장식 보조 (정보를 담는 글자에는 쓰지 않는다 — 대비 1.9:1) |
 | `inactive` | `#767E87` | **꺼진 탭과 아이콘에만** — 선택하지 않은 탭, 행 끝 `›` (흰 배경 4.1:1, UI 요소 3:1 충족) |
 | `border` | `#F4F4F4` | 카드·칩 테두리, 구분선 |
-| `onPrimary` | `#FFFFFF` | `primaryStrong` · `surfaceDark` 위 텍스트 |
+| `onPrimary` | `#FFFFFF` | `primaryStrong` · `surfaceDark` 위 텍스트, **어두운 헤더(`surfaceDark`) 위 버튼** |
+
+- **어두운 헤더 예외**: 어두운 헤더(`surfaceDark`) 위 버튼(뒤로가기 등)은 `primaryStrong`이 아니라 `onPrimary`를 쓴다. `surfaceDark` 위 `primaryStrong`은 대비 3.66:1, `onPrimary`는 17.0:1이다. `#0C8645`(`primaryStrong`)는 밝은 배경의 글자와 버튼에 쓴다는 원칙(ADR 22.14)은 그대로 유지한다
 
 ### 차트 · 캘린더
 | 이름 | 값 | 용도 |
@@ -151,6 +153,8 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 | `SDSize.iconXL / XXL` | 40 / 48 | | `SDOpacity.tint` | 0.10 (연한 배경) |
 | `SDSize.borderThin / Thick` | 1 / 1.5 | | `SDOpacity.onDarkTrack` | 0.22 (어두운 헤더 위 토글 트랙) |
 | `SDSize.toastBottomOffset` | 150 | | | |
+| `SDSize.navigationBackIcon` | 17 (직접 만든 뒤로가기 화살표 — 기본 뒤로가기와 같은 크기) | | | |
+| `SDSize.navigationBackInset` | 8 (iOS 18~25에서 직접 만든 뒤로가기를 기본 뒤로가기 자리로 당기는 거리) | | | |
 
 - 터치 영역은 최소 44×44 (캘린더 셀은 열 너비 기준 예외). 뒤로가기는 16pt 아이콘 + 44 영역
 - 아이콘 크기는 `.font(.system(size: SDSize.iconX))`로 정한다 (SF Symbol 크기 지정용 — 텍스트에는 시스템 폰트 금지)
@@ -219,7 +223,7 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 | `SDEmptyState` | `SDEmptyState(icon:, title:, message:, actionTitle:, action:)` | 원형 tint 아이콘 + Pixel 제목 + 안내 + 선택적 버튼 |
 | `SDPageIndicator` | `SDPageIndicator(count: 4, current: $page)` | 현재 페이지는 `primary` 막대(너비 24), 나머지는 `textTertiary` 점(8). 표시 전용(탭 없음 — 점마다 44 영역 불가). VoiceOver는 조절 요소로 이동 |
 | `SDProgressRing` | `SDProgressRing(progress: 0.7, color:) { 가운데 내용 }` | 12시 방향부터 시계 방향으로 채움. 트랙은 색의 `SDOpacity.tint`, 선 두께 기본 `SDSpacing.m`, 둥근 끝 |
-| `SDCalendar` | `SDCalendar(month:, today:, selection:, amount: { SDCalendar.Amount(text:, accessibilityText:) }, onSelect:)` | 일요일 시작 7열. 오늘은 `primary` 원, 선택일은 `primary` 링, 날짜 아래 `textSecondary` 금액(`compactFormatted` — "1.2만"). 칸 높이 44, 폭은 열 너비. `range:`를 주면 기간 선택 모드(양 끝 `primary` 원, 사이 연한 `primary`) |
+| `SDCalendar` | `SDCalendar(month:, today:, selection:, amount: { SDCalendar.Amount(text:, accessibilityText:) }, onSelect:)` | 일요일 시작 7열. 오늘은 `primary` 원, 선택일은 `primary` 링(`selectionStyle: .ring`, 기본). 날짜를 고르는 달력(예산 시작일·만기일 인라인 달력)은 `selectionStyle: .filled` — 선택일은 `primaryStrong` 원 + `onPrimary` 글자(4.65:1), 오늘은 `primaryStrong` 글자만. 날짜 아래 `textSecondary` 금액(`compactFormatted` — "1.2만"). 칸 높이 44, 폭은 열 너비. `range:`를 주면 기간 선택 모드(양 끝 `primary` 원, 사이 연한 `primary`) |
 | `SDKeypad` | `SDKeypad { key in … }` | 3×4 (1…9, 00, 0, ⌫), Pixel 숫자, 키 높이 54. 누름 시 `border` 배경 |
 | `SDFlowLayout` | `SDFlowLayout(spacing:) { 칩들 }` | 폭이 다른 요소를 가로로 채우고 넘치면 줄바꿈 (카테고리 칩) |
 | `SDBarChart` / `SDLineChart` | `SDBarChart(points:, averageIncome:, averageExpense:, selection:)` | Swift Charts. 수익 `chartIncome` · 지출 `chartExpense` + 글로우, 평균은 점선. 드래그하면 세로 마커 + 툴팁(칸 제목·수익·지출). x축 라벨은 최대 7개, y축은 축약 금액 |
@@ -235,7 +239,7 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 - 영수증 카드는 고정 지출 화면을 만들 때 DesignSystem에 추가한다. 예산 다이얼은 `SDProgressRing`을 쓴다
 
 ## 9. 화면 패턴 (기획서 요약)
-- **온보딩**: 첫 실행에만 표시. 4장 가로 스와이프(`TabView` page 스타일) + `SDPageIndicator` + 하단 CTA("다음" → 마지막 장 "이제부터 시작!") + 우상단 `.sdText` "건너뛰기"(마지막 장에서 숨김). 완료·건너뛰기 시 `SettingsClient.completeOnboarding()`. 앱 시작 시 완료 여부를 확인하는 동안은 빈 배경만 보여 홈이 깜빡이지 않게 한다
+- **온보딩**: 첫 실행에만 표시. 4장 가로 스와이프(`TabView` page 스타일) + `SDPageIndicator` + 하단 CTA("다음" → 마지막 장 "이제부터 시작!") + 우상단 `.sdText` "건너뛰기"(마지막 장에서 숨김). 완료·건너뛰기 시 `SettingsClient.completeOnboarding()`. 앱 시작 시 완료 여부를 확인하는 동안은 빈 배경만 보여 홈이 깜빡이지 않게 한다. 그림 속 정보 글자도 4.5:1 기준을 지킨다 — "만기까지"는 `textSecondary`(흰 배경 6.37:1). 첫 장의 "쏠쏠"은 로고타입이라 대비 기준 예외로 브랜드 `primary`를 쓴다
 - **홈**: 월 이동(← 2025년 1월 →) → 선택일 지출 카드("오늘 지출" / "1월 15일 지출" + 이번달 총 지출) → `SDCalendar` → "지출 추가" → "고정 지출 관리 ›" 한 줄 카드(`.sdCard`, push) → 인사이트 배너(지난달 대비 지출 증감) → 선택일 거래 + "전체보기". 월 이동은 이번 달까지만 가능하다(이번 달에서는 → 숨김). 월을 옮기면 오늘이 있는 달은 오늘, 아니면 1일을 선택한다. 내비게이션 바는 숨기고, 월 이동은 스크롤 밖에 고정해 카드가 상태 표시줄 영역을 넘지 않게 한다
 - **지출 리스트**: 상단 제목 "2025년 1월"(홈에서 보던 달) → 요약 카드(총 지출, 예산 사용률 바 + "예산 X원의 N%", 수입) → 날짜별 그룹(헤더 "2025.01.15 (수)" + 그날 지출) → 하단 고정 "내역 추가". 예산 사용률은 **예산 기간(시작일~만기일) 지출** 기준. 예산이 없으면 "아직 예산을 설정하지 않았어요" + "설정하기". 행을 누르면 거래 상세, 왼쪽으로 밀면 삭제(확인 알림)
 - **통계**: [통계] 탭 루트(뒤로가기 없음). `surfaceDark` 헤더("통계" + 안내) 아래 흰 시트(상단 `SDRadius.drawer`). 기간 칩(최근 7일·14일·30일·직접 선택, 항상 보임, 선택 칩 `primaryStrong` 배경 + `onPrimary` 글자, 기본 최근 7일) + 아래 기간 문구("2026.09.18 ~ 2026.09.24") → 탭(평균·추세·지출 보고) → Pixel 인사이트 → 차트 → 가장 큰 수익·지출, 자주 사용된 지출. 차트 한 칸은 기간이 14일 이하면 하루, 90일 이하면 7일(주), 넘으면 한 달(PRD 3.1). 평균 탭은 "하루(주·월) 평균 지출·수입" + 막대 + 평균 점선. 추세 탭은 앞·뒤 절반 평균 지출 비교 문구. 지출 보고는 상위 4개 카테고리 + 기타. "직접 선택" 시트("기간 직접 선택"): 범위 캘린더(첫 탭 시작, 둘째 탭 종료, 거꾸로면 자동 교체, 같은 날 두 번 = 하루, 오늘 이후는 흐리게·선택 불가) + 최대 365일(넘으면 `caution` 안내 + 확인 비활성) + "이 기간으로 볼게요". 직접 고르면 칩 선택이 풀린다
@@ -243,7 +247,7 @@ Tuist가 생성한 `DesignSystemAsset.<name>.swiftUIColor`로만 쓴다. `Color.
 - **예산 설정**: "내가 설정한 예산" + (새 예산이면) **직전 예산 결과 카드**("지난번엔 예산보다 20% 더 썼어요 😞"(`danger` 톤) 또는 "15% 아꼈어요 👏" + 작게 "1,000,000원 중 1,200,000원 · 이번엔 꼭 지켜 보아요") + 행 5개(예산 금액·시작일·만기일·위험 알림 금액·경고 알림 금액) → 알림 구간 미리보기 → 하단 "저장하기". 금액 행은 **예산 금액 입력 화면을 push**(탭바 숨김, `surfaceDark` 헤더 + 제목 = 행 이름 + 큰 금액 + `+10만/+50만/+100만` 칩 + `SDKeypad` + "확인" → 돌아와 그 행에 반영), 날짜 행은 **행 아래에 달력이 펼쳐진다**(월 이동 + 날짜를 누르면 바로 반영되고 접힘, 다른 날짜 행을 누르면 그쪽으로 옮겨 펼침). 바텀시트는 쓰지 않는다. 새 예산은 오늘 ~ 이번 달 말일로 시작. 만기 지난 예산은 새 예산을 저장할 때 결과로 기록한다. 예산 금액을 바꾸면 손대지 않은 경고·위험 금액은 70·90%로 다시 맞춘다. 제약(0 < 경고 < 위험 ≤ 예산, 시작일 ≤ 만기일)을 어기면 문구를 보이고 저장을 막는다. 저장 → "예산을 저장했어요" → 0.65초 후 들어온 화면으로 돌아간다(예산 탭이면 텅장방지, 지출 리스트에서 왔으면 그 리스트)
 - **예산 결과 표시**: 끝난·초과한 예산은 금액보다 **예산 대비 비율**을 먼저 보여준다(예산 크기와 상관없이 비교되도록). (쓴 돈 − 예산) ÷ 예산을 반올림하되 조금이라도 넘거나 남았으면 0%로 표시하지 않는다. 금액은 보조로 작게
 - **텅장방지 알림**: 지출을 저장해 경고·위험·초과선을 **새로 넘으면** 저장 토스트 대신 알림 토스트("경고 금액을 넘었어요. 지출에 주의해요" 등) + `.sdHapticPattern`. 이미 알린 단계는 예산마다 기록해 다시 알리지 않고, 예산을 다시 저장하면 초기화한다
-- **내비게이션**: 4탭 `TabView` — **홈**(`.calendar`) / **통계**(`.barChart`) / **예산**(`.savings`) / **설정**(`.settings`). 선택 탭 `primaryStrong`, 나머지 `inactive`, 탭 전환 햅틱 없음. 탭마다 자체 내비게이션 스택을 갖고 탭을 오가도 유지한다. 탭 루트에는 뒤로가기가 없고, 하위 화면(지출 리스트, 거래 입력·수정, 예산 설정, 고정 지출)만 push + 좌상단 뒤로가기. 탭바 중앙 `+` 버튼은 두지 않는다. 선택된 탭을 다시 누르면 그 탭의 첫 화면으로 돌아간다. 입력 화면(거래 입력, 카테고리 추가·편집, 예산 설정, 예산 금액 입력)은 탭바를 숨긴다. **이 4개 입력 화면은 내용이 바뀐 상태에서 나갈 때 "작성 중인 내용을 버릴까요?" 확인창을 띄운다**(팀장 결정, PR3에서 공통 방식으로 구현): 바뀐 상태면 기본 뒤로가기를 숨기고 직접 만든 ← 버튼 + 확인창을 쓰며, 밀어서 뒤로가기도 막는다. 바뀐 게 없으면 기본 뒤로가기 그대로
+- **내비게이션**: 4탭 `TabView` — **홈**(`.calendar`) / **통계**(`.barChart`) / **예산**(`.savings`) / **설정**(`.settings`). 선택 탭 `primaryStrong`, 나머지 `inactive`, 탭 전환 햅틱 없음. 탭마다 자체 내비게이션 스택을 갖고 탭을 오가도 유지한다. 탭 루트에는 뒤로가기가 없고, 하위 화면(지출 리스트, 거래 입력·수정, 예산 설정, 고정 지출)만 push + 좌상단 뒤로가기. 탭바 중앙 `+` 버튼은 두지 않는다. 선택된 탭을 다시 누르면 그 탭의 첫 화면으로 돌아간다. 입력 화면(거래 입력, 카테고리 추가·편집, 예산 설정, 예산 금액 입력)은 탭바를 숨긴다. **이 4개 입력 화면은 내용이 바뀐 상태에서 나갈 때 "작성 중인 내용을 버릴까요?" 확인창을 띄운다**(팀장 결정, PR3에서 공통 방식으로 구현): 바뀐 상태면 기본 뒤로가기를 숨기고 직접 만든 ← 버튼 + 확인창을 쓰며, 밀어서 뒤로가기도 막는다. 바뀐 게 없으면 기본 뒤로가기 그대로. 직접 만든 ← 버튼은 기본 뒤로가기와 같은 크기(`SDSize.navigationBackIcon`)·같은 자리에 두어, 내용이 바뀌는 순간 화살표가 움직이지 않는다 — iOS 18~25는 `SDSize.navigationBackInset`만큼 당기고 터치 영역 44 이상을 직접 주며, iOS 26부터는 툴바가 그리는 44 유리 원에 아이콘만 넘긴다(`SDDiscardBackModifier` 한 곳에서 분기)
 - **입력 화면**: push. `surfaceDark` 헤더(← / 수익·지출 토글 / ✓ 저장, 금액 0이면 비활성) + Pixel 금액 + 지출 카테고리 칩(+ 카테고리 추가 → 카테고리 추가 화면 push, 저장하면 돌아와 새 카테고리 선택) + 제목·메모·날짜 카드 + 고정 지출 체크 + `SDKeypad`. 토글은 포인트 색만 바꾸고 헤더 배경은 그대로. 날짜는 홈에서 고른 날(리스트에서는 오늘)로 시작하고 날짜 행을 누르면 카드 안에 달력이 펼쳐진다(바텀시트 없음, 날짜를 고르면 접힘). **키패드·달력·시스템 키보드는 한 번에 하나만** 열린다: 새 입력은 키패드가 열린 채, 수정은 닫힌 채 시작하고, 금액을 누르면 키패드가 열린다. 수정도 같은 화면(삭제는 리스트 스와이프만). 상한 초과 시 흔들림 + 토스트 + `.error` 햅틱
 - **거래 상세**: push(탭바 보임). 상단 "거래 상세" + 우측 "수정"(`primaryStrong`). 금액 히어로 카드(`SDAmountText` `.signed` — 지출 검정 `-`, 수입 진한 초록 `+`) + 아이콘 카테고리 칩 → 정보 카드(제목·날짜 `yyyy.MM.dd (E)`·고정 지출(지출만)·메모 전문 줄바꿈, 라벨 `textSecondary`) → 하단 "내역 삭제"(`caution` 글자, `.destructive` 확인 알림 "이 내역을 삭제할까요?"). 수정 후 저장하면 상세로 돌아와 바뀐 내용을 보여주고, 삭제하면 들어온 화면으로 돌아간다
 - **카테고리 관리**: push. "기본 카테고리"(6종, 삭제 불가 안내) / "내가 만든 카테고리" 섹션, 행 = 색 원 아이콘 + 이름 + `›`(`inactive`), 하단 고정 "카테고리 추가". 행을 누르면 편집
